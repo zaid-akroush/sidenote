@@ -1,4 +1,4 @@
-# Sidenote
+![Sidenote](.github/logo.svg)
 
 Private meeting assistant in Rust (Tauri). It transcribes the microphone and system audio, answers questions, reads the screen and writes notes, using local models.
 
