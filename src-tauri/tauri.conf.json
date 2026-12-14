@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sidenote",
+  "version": "0.1.0",
+  "identifier": "local.sidenote.desktop",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "macOSPrivateApi": true,
+    "windows": [{
+      "label": "main", "title": "Sidenote",
+      "width": 780, "height": 500, "minWidth": 420, "minHeight": 320,
+      "alwaysOnTop": true, "visibleOnAllWorkspaces": true, "skipTaskbar": true,
+      "decorations": false, "transparent": true, "contentProtected": true
+    }],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:" }
+  },
+  "bundle": {
+    "active": true, "targets": ["nsis", "app", "dmg"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": { "minimumSystemVersion": "14.6" }
+  }
+}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidenote</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header data-tauri-drag-region>
+  <nav aria-label="Views">
+    <button data-view="live" aria-current="page">Live</button>
+    <button data-view="notes">Notes</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+  <p id="status" role="status" data-tauri-drag-region></p>
+  <button id="listen" aria-pressed="false">Listen</button>
+  <button id="quit" aria-label="Quit Sidenote" title="Quit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+</header>
+
+<p id="problem" role="alert" hidden></p>
+
+<main id="live">
+  <div id="page" tabindex="0" aria-label="Conversation and answers">
+    <div id="empty">
+      <h1>Nothing heard yet</h1>
+      <p>Press Listen to follow a conversation, read the screen, or type a question. Answers appear beside the line they belong to.</p>
+      <dl>
+        <div><dt>Listen</dt><dd><kbd></kbd><kbd>L</kbd></dd></div>
+        <div><dt>Read screen</dt><dd><kbd></kbd><kbd>S</kbd></dd></div>
+        <div><dt>Answer now</dt><dd><kbd></kbd><kbd>A</kbd></dd></div>
+        <div><dt>Hide or show</dt><dd><kbd></kbd><kbd>H</kbd></dd></div>
+        <div><dt>Hold to talk</dt><dd><kbd></kbd><kbd>Space</kbd></dd></div>
+      </dl>
+    </div>
+  </div>
+  <form id="ask">
+    <textarea id="question" rows="1" placeholder="Ask anything" aria-label="Question"></textarea>
+    <fieldset>
+      <legend class="sr">Answer depth</legend>
+      <label><input type="radio" name="depth" value="fast" checked><span>Fast</span></label>
+      <label><input type="radio" name="depth" value="deep"><span>Deep</span></label>
+    </fieldset>
+    <select id="model" aria-label="Model for this depth"></select>
+    <button type="button" id="screen">Read screen</button>
+    <button type="button" id="suggest">Answer now</button>
+    <button type="submit" id="send">Ask</button>
+  </form>
+</main>
+
+<main id="notes" hidden>
+  <aside>
+    <input id="search" type="search" placeholder="Search notes" aria-label="Search notes">
+    <ul id="list"></ul>
+    <div class="row"><button id="new">New note</button><button id="folder">Open folder</button></div>
+  </aside>
+  <section>
+    <textarea id="editor" aria-label="Note text" placeholder="Select a note, or start a new one." disabled></textarea>
+    <form id="revise" class="row">
+      <input id="change" placeholder="Change this note, e.g. list only the action items" aria-label="Change to make to this note" disabled>
+      <button disabled>Rewrite</button><button type="button" id="undo" hidden>Undo</button>
+    </form>
+    <div class="row"><span id="saved" role="status"></span><button id="delete" disabled>Delete note</button></div>
+  </section>
+</main>
+
+<main id="settings" hidden>
+  <form id="prefs">
+    <h2>Models</h2>
+    <label>Model server address<input name="chat_url" type="url" required></label>
+    <label>API key, if the server needs one<input name="chat_key" type="password" autocomplete="off"></label>
+    <div class="row"><button type="button" id="load">Load models</button><span id="loaded" role="status"></span></div>
+    <label>Fast answers<select name="fast_model"></select></label>
+    <label>Deep answers<select name="deep_model"></select></label>
+    <label>Screen reading<select name="vision_model"></select><small>Must be a model that accepts images.</small></label>
+    <h2>Speech</h2>
+    <label>Transcription address<input name="speech_url" type="url" required></label>
+    <label>Transcription model<input name="speech_model"></label>
+    <label>API key, if the server needs one<input name="speech_key" type="password" autocomplete="off"></label>
+    <label>Language<input name="language"><small>A code such as en or ar, or auto.</small></label>
+    <h2>Behaviour</h2>
+    <label>Background for answers<textarea name="context" rows="4" placeholder="Who you are, what the meeting is about, terms to know"></textarea></label>
+    <label>While listening<select name="auto_answer">
+      <option value="off">Only take notes</option>
+      <option value="questions">Answer questions I am asked</option>
+      <option value="every">Answer everything the other person says</option>
+    </select></label>
+    <label>Window background<input name="solid" type="range" min="80" max="100"></label>
+    <label class="check"><input name="hide_from_capture" type="checkbox"> Keep this window out of screen shares and recordings</label>
+    <label class="check"><input name="local_only" type="checkbox"> Block connections to anything but this computer</label>
+    <div class="row"><button type="submit">Save settings</button><span id="kept" role="status"></span></div>
+  </form>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
