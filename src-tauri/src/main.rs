@@ -135,14 +135,28 @@ fn set_listening(handle: AppHandle, app: State<App>, on: bool) {
                     }
                 }
             });
-            let h = handle.clone();
-            let result = audio::capture(system, running, || drop(h.emit("capturing", who)), |s| drop(tx.send(s)));
+            let name = if system { "System audio" } else { "Microphone" };
+            let muted = || !system && handle.state::<App>().talking.lock().unwrap().is_some();
+            // Plugging in a headset ends the stream, so reopen on the new default device until told to stop.
+            let mut reported = false;
+            while running.load(Ordering::Relaxed) {
+                let mut opened = false;
+                let ready = || {
+                    opened = true;
+                    let _ = handle.emit("capturing", who);
+                };
+                let result = audio::capture(system, running.clone(), muted, ready, |s| drop(tx.send(s)));
+                if let Err(e) = result {
+                    let _ = handle.emit("lost", who);
+                    if opened || !reported {
+                        let _ = handle.emit("problem", format!("{name} stopped, reconnecting: {e}"));
+                    }
+                    reported = true;
+                    thread::sleep(std::time::Duration::from_secs(1));
+                }
+            }
             drop(tx);
             let _ = worker.join();
-            if let Err(e) = result {
-                let name = if system { "System audio" } else { "Microphone" };
-                let _ = handle.emit("problem", format!("{name} stopped: {e}"));
-            }
             let _ = handle.emit("finished", who);
         });
     }
@@ -167,12 +181,21 @@ fn talk(handle: &AppHandle, pressed: bool) {
     let handle = handle.clone();
     thread::spawn(move || {
         let mut speech = vec![];
-        let result = audio::capture(false, running, || drop(handle.emit("talking", true)), |s| speech.extend(s));
+        let ready = || drop(handle.emit("talking", true));
+        let result = audio::capture(false, running, || false, ready, |s| speech.push(s));
+        // A quick tap can release the keys before the microphone opens.
+        let _ = handle.emit("talking", false);
         let s = handle.state::<App>().settings.lock().unwrap().clone();
-        let result = result.and_then(|()| match speech.is_empty() {
-            true => Err("No speech heard. Hold the keys while you talk.".into()),
-            false => tauri::async_runtime::block_on(ai::transcribe(&s, audio::wav(&speech))),
-        });
+        let result = match (speech.is_empty(), result) {
+            (true, Err(e)) => Err(e),
+            (true, Ok(())) => Err("No speech heard. Hold the keys while you talk.".into()),
+            // Piece by piece: the speech server is set up for at most 15 seconds at a time.
+            _ => speech
+                .iter()
+                .map(|part| tauri::async_runtime::block_on(ai::transcribe(&s, audio::wav(part))))
+                .collect::<Res<Vec<_>>>()
+                .map(|parts| parts.join(" ").trim().to_string()),
+        };
         let _ = match result {
             Ok(t) => handle.emit("spoken", t),
             Err(e) => handle.emit("problem", e),
@@ -184,8 +207,11 @@ fn talk(handle: &AppHandle, pressed: bool) {
 #[tauri::command]
 async fn read_screen(window: WebviewWindow) -> Res<String> {
     let pos = window.outer_position().map_err(text)?;
+    // macOS places monitors in logical points, Windows in physical pixels.
+    let scale = if cfg!(target_os = "macos") { window.scale_factor().map_err(text)? } else { 1.0 };
+    let (x, y) = ((pos.x as f64 / scale) as i32, (pos.y as f64 / scale) as i32);
     tauri::async_runtime::spawn_blocking(move || {
-        let monitor = xcap::Monitor::from_point(pos.x + 40, pos.y + 40)
+        let monitor = xcap::Monitor::from_point(x + 40, y + 40)
             .or_else(|e| xcap::Monitor::all()?.into_iter().next().ok_or(e))
             .map_err(text)?;
         let shot = xcap::image::DynamicImage::ImageRgba8(monitor.capture_image().map_err(text)?);
@@ -238,7 +264,10 @@ fn list_notes(app: AppHandle) -> Res<Vec<Note>> {
 
 #[tauri::command]
 fn save_note(app: AppHandle, id: String, text: String) -> Res<()> {
-    fs::write(note_file(&app, &id)?, text).map_err(|e| e.to_string())
+    let file = note_file(&app, &id)?;
+    // Write beside the note and swap it in, so a crash cannot leave half a note.
+    let part = file.with_extension("part");
+    fs::write(&part, text).and_then(|()| fs::rename(&part, &file)).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -261,6 +290,13 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(App::default())
+        .on_window_event(|window, event| {
+            // Alt+F4 and similar: let the page save first, then it calls `quit`.
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.emit("closing", ());
+            }
+        })
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);

@@ -97,3 +97,5 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
   #notes aside { width: 160px; }
   #notes aside .row { flex-wrap: wrap; }
 }
+.echo { opacity: .72; }
+.echo b::after { content: " (maybe speaker echo)"; font-weight: 450; }

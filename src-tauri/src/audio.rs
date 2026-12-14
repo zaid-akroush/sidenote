@@ -110,9 +110,11 @@ pub fn wav(samples: &[f32]) -> Vec<u8> {
 
 /// Runs until `running` clears. Blocking: call it on its own thread.
 /// `system` taps the default output device instead of the microphone.
+/// While `muted` returns true the sound is replaced with silence.
 pub fn capture(
     system: bool,
     running: Arc<AtomicBool>,
+    muted: impl Fn() -> bool,
     ready: impl FnOnce(),
     mut on_speech: impl FnMut(Vec<f32>),
 ) -> Result<(), String> {
@@ -164,12 +166,18 @@ pub fn capture(
 
     let mut seg = Segmenter::default();
     while running.load(Ordering::Relaxed) {
-        let samples = match rx.recv_timeout(Duration::from_millis(200)) {
+        let mut samples = match rx.recv_timeout(Duration::from_millis(200)) {
             Ok(Ok(s)) => resampler.run(&s),
-            Ok(Err(e)) => return Err(e),
+            Ok(Err(e)) => {
+                seg.flush().into_iter().for_each(&mut on_speech);
+                return Err(e);
+            }
             // Windows sends nothing while the speakers are idle, so supply the silence ourselves.
             Err(_) => vec![0.0; RATE / 5],
         };
+        if muted() {
+            samples.fill(0.0);
+        }
         seg.push(&samples).into_iter().for_each(&mut on_speech);
     }
     seg.flush().into_iter().for_each(&mut on_speech);

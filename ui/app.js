@@ -8,7 +8,7 @@ let prefs;
 let transcript = []; // { who, text }
 let chat = []; // typed questions and their answers, for follow-ups
 let listening = false;
-let pendingEnd = 0;
+let session = null; // { note, left, done } from Listen until its note is finished
 let busy = false;
 let replyId = 0;
 
@@ -30,11 +30,17 @@ function show(view) {
   if (view === "notes") loadNotes();
 }
 document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
-$("quit").onclick = guard(async () => {
-  if (listening) await stopListening();
-  await flushNote();
-  await invoke("quit");
-});
+async function quit() {
+  try {
+    // The transcript is already on disk; this only gives the last words a chance to arrive.
+    if (session) await Promise.race([stopListening(), new Promise((r) => setTimeout(r, 8000))]);
+    await flushNote();
+  } finally {
+    await invoke("quit");
+  }
+}
+$("quit").onclick = guard(quit);
+listen("closing", guard(quit));
 
 // ---- live ----
 function addEntry(who, label, text) {
@@ -94,7 +100,7 @@ const system = (task) => ({
     (prefs.context ? `\n\nBackground from the user:\n${prefs.context}` : ""),
 });
 // ponytail: last 30 lines only, sized for a small local context window.
-const recent = (n = 30) => transcript.slice(-n).map((t) => `${t.who === "me" ? "User" : "Other person"}: ${t.text}`).join("\n");
+const recent = (n = 30) => transcript.filter((t) => !t.echo).slice(-n).map((t) => `${t.who === "me" ? "User" : "Other person"}: ${t.text}`).join("\n");
 const depth = () => document.querySelector("[name=depth]:checked").value;
 const pick = () => (depth() === "deep" ? [prefs.deep_model || prefs.fast_model, true] : [prefs.fast_model || prefs.deep_model, false]);
 
@@ -137,6 +143,9 @@ const readScreen = guard(async () => {
 const looksLikeQuestion = (t) =>
   /[?؟？]\s*$/.test(t) || /^(so |and |okay,? |ok,? )?(what|why|how|when|where|who|which|can you|could you|would you|do you|did you|have you|are you|is there|tell me|explain|describe|walk me)\b/i.test(t);
 
+// Everything heard is kept in the note. Likely echoes are labelled, because a guess must not delete speech.
+const written = () => transcript.map((t) => `${t.who === "them" ? "Them" : t.echo ? "You (maybe speaker echo)" : "You"}: ${t.text}`).join("\n\n");
+
 // Without headphones the microphone also hears the speakers, so the same words arrive twice.
 const words = (t) => new Set(t.toLowerCase().match(/[\p{L}\p{N}]+/gu));
 function echoOf(a, b) {
@@ -150,15 +159,17 @@ listen("heard", ({ payload }) => {
   const near = (who) => transcript.filter((t) => t.who === who && now - t.at < 25000);
   const theirs = near("them").map((t) => t.text).concat(payload.who === "them" ? payload.text : []).join(" ");
   if (payload.who === "me") {
-    if (echoOf(payload.text, theirs)) return;
+    payload.echo = echoOf(payload.text, theirs);
   } else {
     for (const t of near("me").filter((t) => echoOf(t.text, theirs))) {
-      transcript.splice(transcript.indexOf(t), 1);
-      t.row.remove();
+      t.echo = true;
+      t.row.classList.add("echo");
     }
   }
   const row = addEntry(payload.who, payload.who === "me" ? "You" : "Them", payload.text);
+  row.classList.toggle("echo", !!payload.echo);
   transcript.push({ ...payload, at: now, row });
+  if (session) writeNote(session.note, `# Conversation\n\n## Transcript\n\n${written()}\n`).catch(problem);
   const wanted = prefs.auto_answer === "every" || (prefs.auto_answer === "questions" && looksLikeQuestion(payload.text));
   if (wanted && payload.who === "them" && !busy) suggest(row);
 });
@@ -170,7 +181,8 @@ listen("talking", ({ payload }) => {
 listen("spoken", ({ payload }) => { if (payload) { $("question").value = payload; ask(); } });
 const live = new Set();
 listen("capturing", ({ payload }) => { live.add(payload); sources(); });
-listen("finished", ({ payload }) => { live.delete(payload); pendingEnd--; sources(); });
+listen("finished", ({ payload }) => { live.delete(payload); if (session) session.left--; sources(); });
+listen("lost", ({ payload }) => { live.delete(payload); sources(); });
 function sources() {
   if (!listening) return;
   const names = [live.has("me") && "microphone", live.has("them") && "system audio"].filter(Boolean);
@@ -178,10 +190,10 @@ function sources() {
 }
 
 async function startListening() {
-  if (pendingEnd > 0) throw "Still finishing the last session. Try again in a moment.";
+  if (session) throw "Still finishing the last session. Try again in a moment.";
   transcript = [];
   live.clear();
-  pendingEnd = 2;
+  session = { note: { id: stamp(), text: "" }, left: 2 };
   listening = true;
   $("listen").textContent = "Stop listening";
   $("listen").setAttribute("aria-pressed", "true");
@@ -189,41 +201,41 @@ async function startListening() {
   await invoke("set_listening", { on: true });
 }
 
-async function stopListening() {
+// Safe to call twice: both callers wait for the same ending.
+const stopListening = () => (session.done ||= finishSession().finally(() => { session = null; lockEditor(); }));
+
+async function finishSession() {
+  const { note } = session;
   listening = false;
   $("listen").textContent = "Listen";
   $("listen").setAttribute("aria-pressed", "false");
   $("status").textContent = "Finishing the transcript";
   await invoke("set_listening", { on: false });
-  // Let the last utterances be transcribed before the note is written.
-  for (let i = 0; i < 300 && pendingEnd > 0; i++) await new Promise((r) => setTimeout(r, 100));
-  pendingEnd = 0;
-  const lines = transcript;
-  if (!lines.length) return void ($("status").textContent = "");
-  const started = stamp();
-  const raw = lines.map((t) => `${t.who === "me" ? "You" : "Them"}: ${t.text}`).join("\n\n");
-  // Saved before summarising, so a model failure never loses the transcript.
-  await invoke("save_note", { id: started, text: `# Conversation\n\n## Transcript\n\n${raw}\n` });
-  $("status").textContent = "Transcript saved, writing the summary";
-  let summary = "";
-  const onText = new Channel();
-  onText.onmessage = (t) => (summary += t);
+  // Each transcription has its own time limit, so this always ends.
+  while (session.left > 0) await new Promise((r) => setTimeout(r, 100));
+  const said = recent(Infinity);
+  if (!transcript.length) return void ($("status").textContent = "");
+  const raw = written();
   const model = prefs.fast_model || prefs.deep_model;
-  if (model) {
+  if (model && said) {
+    $("status").textContent = "Transcript saved, writing the summary";
+    let summary = "";
+    const onText = new Channel();
+    onText.onmessage = (t) => (summary += t);
     const id = ++replyId;
     busy = true;
     try {
       await invoke("ask", { model, think: false, onText, messages: [
         system("Turn this transcript into notes. First line: a title of at most 8 words, without markup. Then the key points, decisions and follow-ups as short '- ' lines. Use only what was said."),
         // ponytail: keeps the last 24k characters; summarise in parts if sessions outgrow that.
-        { role: "user", content: raw.slice(-24000) },
+        { role: "user", content: said.slice(-24000) },
       ] });
     } finally {
       if (id === replyId) busy = false;
     }
     if (id === replyId && summary.trim()) {
       const [title, ...rest] = summary.trim().split("\n");
-      await invoke("save_note", { id: started, text: `# ${title.replace(/^[#*\s]+|\*+$/g, "")}\n\n${rest.join("\n").trim()}\n\n## Transcript\n\n${raw}\n` });
+      await writeNote(note, `# ${title.replace(/^[#*\s]+|\*+$/g, "")}\n\n${rest.join("\n").trim()}\n\n## Transcript\n\n${raw}\n`);
     }
   }
   $("status").textContent = "Note saved";
@@ -260,7 +272,24 @@ const stamp = () => {
   const d = new Date();
   return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
 };
-const loadNotes = guard(async () => { await flushNote(); notes = await invoke("list_notes"); drawNotes(); });
+const loadNotes = guard(async () => {
+  await flushNote();
+  // Keep the objects that are in use, so the list, the editor and a running session share one copy.
+  const used = [open, session?.note].filter(Boolean);
+  notes = (await invoke("list_notes")).map((n) => used.find((u) => u.id === n.id) || n);
+  drawNotes();
+});
+async function writeNote(note, text) {
+  note.text = text;
+  if (open === note) $("editor").value = text;
+  await invoke("save_note", { id: note.id, text });
+}
+// The app is still writing a session's note until its summary is in, so it cannot be edited yet.
+function lockEditor() {
+  const locked = !open || open === session?.note;
+  for (const e of [$("editor"), $("delete"), ...$("revise").elements]) e.disabled = locked;
+  if (open) $("saved").textContent = locked ? "Still being written" : "";
+}
 function drawNotes() {
   const q = $("search").value.toLowerCase();
   const found = notes.filter((n) => n.text.toLowerCase().includes(q));
@@ -278,10 +307,10 @@ function drawNotes() {
 function openNote(n) {
   open = n;
   $("editor").value = n?.text ?? "";
-  for (const e of [$("editor"), $("delete"), ...$("revise").elements]) e.disabled = !n;
   $("undo").hidden = true;
   $("delete").textContent = "Delete note";
   $("saved").textContent = "";
+  lockEditor();
   drawNotes();
 }
 async function flushNote() {
