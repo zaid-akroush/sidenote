@@ -147,6 +147,7 @@ const looksLikeQuestion = (t) =>
 const written = () => transcript.map((t) => `${t.who === "them" ? "Them" : t.echo ? "You (maybe speaker echo)" : "You"}: ${t.text}`).join("\n\n");
 
 // Without headphones the microphone also hears the speakers, so the same words arrive twice.
+// With headphones, "me" is the microphone (you) and "them" is system audio (interviewer).
 const words = (t) => new Set(t.toLowerCase().match(/[\p{L}\p{N}]+/gu));
 function echoOf(a, b) {
   const [x, y] = [words(a), words(b)];
@@ -198,6 +199,17 @@ async function startListening() {
   $("listen").textContent = "Stop listening";
   $("listen").setAttribute("aria-pressed", "true");
   $("status").textContent = "Starting audio";
+  // Two people need two clean sources: microphone for you, system audio for the
+  // interviewer. Without headphones the microphone also hears the interviewer,
+  // so the two voices get mixed and mislabelled.
+  const onHeadphones = (() => {
+    try { return navigator.mediaDevices?.enumerateDevices &&
+      (await navigator.mediaDevices.enumerateDevices()).some((d) => d.label.includes("Headphones") || d.label.includes("Headset")); }
+    catch { return false; }
+  })();
+  if (!onHeadphones) {
+    problem("Wear headphones: the microphone must hear only you, the interviewer comes from the speakers. Without headphones the two voices mix up.");
+  }
   await invoke("set_listening", { on: true });
 }
 
