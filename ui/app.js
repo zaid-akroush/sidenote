@@ -154,8 +154,15 @@ const readScreen = guard(async () => {
   if (text) chat.push({ role: "user", content: `(about a screenshot) ${prompt}` }, { role: "assistant", content: text });
 });
 
+// A question mark wins. Without one (Whisper often ends questions with a period), a question word
+// or a leading auxiliary verb counts: "is it ready", "does that work", "tell me about".
 const looksLikeQuestion = (t) =>
-  /[?؟？]\s*$/.test(t) || /^(so |and |okay,? |ok,? )?(what|why|how|when|where|who|which|can you|could you|would you|do you|did you|have you|are you|is there|tell me|explain|describe|walk me)\b/i.test(t);
+  /[?؟？]["')\]]?\s*$/.test(t.trim()) ||
+  /^((so|and|but|okay|ok|well|um|uh|right)[,\s]+)*(what|why|how|when|where|who|whom|whose|which|can|could|would|will|should|shall|do|does|did|is|are|was|were|am|have|has|had|may|might|tell me|explain|describe|walk me)\b/i.test(t.trim());
+for (const [t, q] of [["Can we ship by Friday?", true], ["Is it ready.", true], ["So what's the plan", true], ["Tell me about a hard bug", true],
+  ["We shipped it last week.", false], ["Okay, give me another question.", false], ["Thanks for joining.", false]]) {
+  console.assert(looksLikeQuestion(t) === q, "looksLikeQuestion", t);
+}
 
 // Everything heard is kept in the note. Likely echoes are labelled, because a guess must not delete speech.
 const written = () => transcript.map((t) => `${t.who === "them" ? "Them" : t.echo ? "You (maybe speaker echo)" : "You"}: ${t.text}`).join("\n\n");
@@ -183,6 +190,7 @@ listen("heard", ({ payload }) => {
   }
   const row = addEntry(payload.who, payload.who === "me" ? "You" : "Them", payload.text);
   row.classList.toggle("echo", !!payload.echo);
+  row.querySelector(".heard").classList.toggle("question", looksLikeQuestion(payload.text));
   transcript.push({ ...payload, at: now, row });
   if (session) writeNote(session.note, `# Conversation\n\n## Transcript\n\n${written()}\n`).catch(problem);
   const wanted = prefs.auto_answer === "every" || (prefs.auto_answer === "questions" && looksLikeQuestion(payload.text));

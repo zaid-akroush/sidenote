@@ -64,7 +64,11 @@ main { flex: 1; min-height: 0; display: flex; background: var(--ground); }
 .entry { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 24px; padding: 4px 0; }
 .entry:has(> .heard > b) { margin-top: 12px; }
 .entry:first-child { margin-top: 0; }
-.heard { align-self: start; color: var(--soft); overflow-wrap: anywhere; }
+/* Each answer sits level with the line it answers. */
+.entry { align-items: center; }
+.heard { align-self: center; color: var(--soft); overflow-wrap: anywhere; }
+/* Questions get a small tag, so they stand apart from plain statements. */
+.heard.question::after { content: "Question"; display: inline-block; vertical-align: 1px; margin-left: 8px; padding: 0 6px; border-radius: 4px; font-size: 11px; line-height: 18px; font-weight: 500; color: var(--warm); box-shadow: inset 0 0 0 1px oklch(0.82 0.105 58 / 0.4); }
 .heard b { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 2px; }
 .heard.them b { color: var(--warm); }
 .heard.them { color: var(--text); }
