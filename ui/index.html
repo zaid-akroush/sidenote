@@ -84,39 +84,48 @@
     </div>
   </nav>
   <form id="prefs">
-    <h2>Listening</h2>
-    <small class="lead">What happens while Sidenote hears a conversation.</small>
-    <label>While listening<select name="auto_answer">
-      <option value="off">Only take notes</option>
-      <option value="questions">Answer questions I am asked</option>
-      <option value="every">Answer everything the other person says</option>
-    </select></label>
-    <label class="check"><input name="hear_me" type="checkbox"> Transcribe my microphone</label>
-    <small>Off: only the other person is written down. Hold to talk still works.</small>
-    <label class="check"><input name="condense" type="checkbox"> Condense long conversations</label>
-    <small>Older lines become a short summary the AI remembers, so long meetings never overflow it. The transcript stays whole.</small>
-    <h2>Answers</h2>
-    <small class="lead">Which models answer, and what they should know about you.</small>
-    <label>Background for answers<textarea name="context" rows="4" placeholder="Who you are, what the meeting is about, terms to know"></textarea></label>
-    <label class="check"><input name="look_up" type="checkbox"> Look up facts online</label>
-    <small>Questions about people, places, events and anything current are checked against Wikipedia, so answers are up to date. Only the question is sent. Needs "Block connections to anything but this computer" off.</small>
-    <label>Fast answers<select name="fast_model"></select></label>
-    <label>Deep answers<select name="deep_model"></select></label>
-    <label>Screen reading<select name="vision_model"></select><small>Must be a model that accepts images.</small></label>
-    <h2>Window and privacy</h2>
-    <small class="lead">How Sidenote looks and what it may connect to.</small>
-    <label>Window opacity<input name="solid" type="range" min="40" max="100"><small>Lower lets what is behind the window show through. Applies as you drag; Save keeps it.</small></label>
-    <label class="check"><input name="hide_from_capture" type="checkbox"> Keep this window out of screen shares and recordings</label>
-    <label class="check"><input name="local_only" type="checkbox"> Block connections to anything but this computer</label>
-    <h2>Servers</h2>
-    <small class="lead">Where the models and transcription run. Set once.</small>
-    <label>Model server address<input name="chat_url" type="url" required></label>
-    <label>API key, if the server needs one<input name="chat_key" type="password" autocomplete="off"></label>
-    <div class="row"><button type="button" id="load">Load models</button><span id="loaded" role="status"></span></div>
-    <label>Models folder<input name="models_dir" placeholder="local/models in the Sidenote folder" spellcheck="false"><small>Every model in this folder is offered. To read the screen with a model, put it in its own subfolder with its mmproj file. Takes effect the next time the launcher starts Sidenote.</small></label>
-    <label>Transcription address<input name="speech_url" type="url" required></label>
-    <label>Transcription model<input name="speech_model"></label>
-    <label>API key, if the server needs one<input name="speech_key" type="password" autocomplete="off"></label>
+    <section>
+      <h2>Listening</h2>
+      <small class="lead">What happens while Sidenote hears a conversation.</small>
+      <label>While listening<select name="auto_answer">
+        <option value="off">Only take notes</option>
+        <option value="questions">Answer questions I am asked</option>
+        <option value="every">Answer everything the other person says</option>
+      </select></label>
+      <label class="check"><input name="hear_me" type="checkbox"> Transcribe my microphone</label>
+      <small>Off: only the other person is written down. Hold to talk still works.</small>
+      <label class="check"><input name="condense" type="checkbox"> Condense long conversations</label>
+      <small>Older lines become a short summary the AI remembers, so long meetings never overflow it. The transcript stays whole.</small>
+    </section>
+    <section>
+      <h2>Answers</h2>
+      <small class="lead">Which models answer, and what they should know about you.</small>
+      <label>Background for answers<textarea name="context" rows="4" placeholder="Who you are, what the meeting is about, terms to know"></textarea></label>
+      <label class="check"><input name="look_up" type="checkbox"> Look up facts online</label>
+      <small>Questions about people, places, events and anything current are checked against Wikipedia, so answers are up to date. Only the question is sent. Needs "Block connections to anything but this computer" off.</small>
+      <label>Fast answers<select name="fast_model"></select></label>
+      <label>Deep answers<select name="deep_model"></select></label>
+      <label>Screen reading<select name="vision_model"></select><small>Must be a model that accepts images.</small></label>
+    </section>
+    <section>
+      <h2>Window and privacy</h2>
+      <small class="lead">How Sidenote looks and what it may connect to.</small>
+      <label>Text size<input name="text_size" type="range" min="85" max="140" step="5"><small>Makes all text larger or smaller. Applies as you drag; Save keeps it.</small></label>
+      <label>Window opacity<input name="solid" type="range" min="40" max="100"><small>Lower lets what is behind the window show through. Applies as you drag; Save keeps it.</small></label>
+      <label class="check"><input name="hide_from_capture" type="checkbox"> Keep this window out of screen shares and recordings</label>
+      <label class="check"><input name="local_only" type="checkbox"> Block connections to anything but this computer</label>
+    </section>
+    <section>
+      <h2>Servers</h2>
+      <small class="lead">Where the models and transcription run. Set once.</small>
+      <label>Model server address<input name="chat_url" type="url" required></label>
+      <label>API key, if the server needs one<input name="chat_key" type="password" autocomplete="off"></label>
+      <div class="row"><button type="button" id="load">Load models</button><span id="loaded" role="status"></span></div>
+      <label>Models folder<input name="models_dir" placeholder="local/models in the Sidenote folder" spellcheck="false"><small>Every model in this folder is offered. To read the screen with a model, put it in its own subfolder with its mmproj file. Takes effect the next time the launcher starts Sidenote.</small></label>
+      <label>Transcription address<input name="speech_url" type="url" required></label>
+      <label>Transcription model<input name="speech_model"></label>
+      <label>API key, if the server needs one<input name="speech_key" type="password" autocomplete="off"></label>
+    </section>
     <div class="row"><button type="submit">Save settings</button><span id="kept" role="status"></span></div>
   </form>
 </main>

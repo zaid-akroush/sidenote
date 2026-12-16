@@ -1,6 +1,7 @@
 @font-face { font-family: Hanken; src: url(HankenGrotesk.ttf); font-weight: 100 900; }
 :root {
   --solid: 94%;
+  --scale: 1; /* Text size from Settings; every font size and line height is multiplied by it. */
   /* One neutral ramp with a trace of green; the peach accent comes from the logo. */
   --ground: oklch(0.225 0.006 160 / var(--solid)); --deep: oklch(0.185 0.006 160 / var(--solid)); --ink: oklch(0.185 0.006 160);
   --raise: oklch(0.275 0.007 160 / calc(var(--solid) + 6%)); --hover: oklch(0.32 0.008 160 / calc(var(--solid) + 6%));
@@ -9,7 +10,7 @@
   --warm: oklch(0.82 0.105 58); --warm-ink: oklch(0.24 0.04 50); --bad: oklch(0.78 0.1 25);
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: dark; accent-color: var(--warm); caret-color: var(--warm);
-  font: 400 14px/1.5 Hanken, sans-serif; scrollbar-color: var(--raise) transparent; scrollbar-width: thin;
+  font: 400 calc(14px * var(--scale))/1.5 Hanken, sans-serif; scrollbar-color: var(--raise) transparent; scrollbar-width: thin;
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -50,7 +51,7 @@ nav { display: flex; gap: 4px; }
 nav button { background: none; color: var(--soft); }
 nav button:hover { background: var(--raise); color: var(--text); }
 nav button[aria-current] { color: var(--text); background: var(--raise); }
-#status { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; margin-left: 8px; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#status { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; margin-left: 8px; color: var(--muted); font-size: calc(13px * var(--scale)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #status::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
 #status:empty::after { content: "Ready"; }
 header:has(#listen[aria-pressed=true]) #status::before { background: var(--warm); animation: live 1.6s var(--ease) infinite alternate; }
@@ -82,26 +83,26 @@ main { flex: 1; min-height: 0; display: flex; background: var(--ground); }
 .heard { align-self: center; color: var(--soft); overflow-wrap: anywhere; }
 /* Questions get a small tag, so they stand apart from plain statements. */
 /* Marks where the AI's memory switches from a summary to word-for-word lines. */
-.memory { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: 12px; color: var(--muted); }
+.memory { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: calc(12px * var(--scale)); color: var(--muted); }
 .memory::before, .memory::after { content: ""; flex: 1; border-top: 1px solid oklch(1 0 0 / 0.08); }
-.heard.question::after { content: "Question"; display: inline-block; vertical-align: 1px; margin-left: 8px; padding: 0 6px; border-radius: 4px; font-size: 11px; line-height: 18px; font-weight: 500; color: var(--warm); box-shadow: inset 0 0 0 1px oklch(0.82 0.105 58 / 0.4); }
-.heard b { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 2px; }
+.heard.question::after { content: "Question"; display: inline-block; vertical-align: 1px; margin-left: 8px; padding: 0 6px; border-radius: 4px; font-size: calc(11px * var(--scale)); line-height: calc(18px * var(--scale)); font-weight: 500; color: var(--warm); box-shadow: inset 0 0 0 1px oklch(0.82 0.105 58 / 0.4); }
+.heard b { display: block; font-size: calc(12px * var(--scale)); font-weight: 500; color: var(--muted); margin-bottom: 2px; }
 .heard.them b { color: var(--warm); }
 .heard.them { color: var(--text); }
 .heard.asked { justify-self: start; color: var(--text); background: var(--raise); padding: 8px 12px; border-radius: 12px 12px 12px 4px; }
 .heard.asked b { color: var(--muted); }
-.answer { grid-column: 2; font-size: 15px; line-height: 1.55; max-width: 70ch; overflow-wrap: anywhere; white-space: pre-wrap; padding: 2px 0 2px 16px; border-left: 2px solid var(--warm); animation: settle .3s var(--ease); }
+.answer { grid-column: 2; font-size: calc(15px * var(--scale)); line-height: 1.55; max-width: 70ch; overflow-wrap: anywhere; white-space: pre-wrap; padding: 2px 0 2px 16px; border-left: 2px solid var(--warm); animation: settle .3s var(--ease); }
 .heard + .answer { grid-row: 1; }
 .answer.waiting { color: var(--muted); border-left-color: var(--line); }
 .answer.waiting::after { content: "..."; display: inline-block; width: 1.2em; animation: type 1.2s steps(4) infinite; clip-path: inset(0 100% 0 0); }
 @keyframes type { to { clip-path: inset(0 -10% 0 0); } }
 .answer.failed { color: var(--bad); border-left-color: var(--bad); }
-.answer pre { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--deep); padding: 8px 12px; border-radius: 4px; overflow-x: auto; white-space: pre; margin: 8px 0; }
+.answer pre { font: calc(13px * var(--scale))/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--deep); padding: 8px 12px; border-radius: 4px; overflow-x: auto; white-space: pre; margin: 8px 0; }
 @keyframes settle { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 #empty { max-width: 560px; padding: 16px 0; }
-#empty h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin-bottom: 4px; }
+#empty h1 { font-size: calc(20px * var(--scale)); line-height: calc(28px * var(--scale)); font-weight: 600; margin-bottom: 4px; }
 #empty p { color: var(--soft); max-width: 46ch; }
 #actions { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #actions button { height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px 0 12px; background: none; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
@@ -109,7 +110,7 @@ main { flex: 1; min-height: 0; display: flex; background: var(--ground); }
 #actions button:first-child { background: var(--raise); color: var(--text); }
 #actions button:active { background: var(--hover); }
 .keys { display: flex; gap: 4px; }
-kbd { font: inherit; font-size: 12px; font-weight: 500; line-height: 20px; min-width: 20px; text-align: center; padding: 0 6px; color: var(--soft); background: var(--deep); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--ink); }
+kbd { font: inherit; font-size: calc(12px * var(--scale)); font-weight: 500; line-height: calc(20px * var(--scale)); min-width: 20px; text-align: center; padding: 0 6px; color: var(--soft); background: var(--deep); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--ink); }
 
 #ask { display: grid; gap: 8px; padding: 12px; background: var(--deep); border-top: 1px solid var(--line); }
 .field { position: relative; }
@@ -126,7 +127,7 @@ kbd { font: inherit; font-size: 12px; font-weight: 500; line-height: 20px; min-w
 select option { background: var(--ink); }
 fieldset { border: 0; padding: 2px; display: flex; gap: 2px; background: var(--ground); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
 fieldset input { position: absolute; opacity: 0; }
-fieldset span { display: block; line-height: 28px; padding: 0 12px; border-radius: 6px; color: var(--soft); font-weight: 500; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+fieldset span { display: block; line-height: calc(28px * var(--scale)); padding: 0 12px; border-radius: 6px; color: var(--soft); font-weight: 500; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
 fieldset input:checked + span { background: var(--raise); color: var(--text); }
 fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 
@@ -153,13 +154,13 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 #list li.over > button:first-child, #list.over { background: var(--raise); box-shadow: inset 0 0 0 1px var(--warm); }
 #list li:not(.folder) { cursor: grab; }
 #list li:not(.folder) > button:first-child { touch-action: none; }
-.ghost { position: fixed; top: 0; left: 0; z-index: 10; max-width: 220px; padding: 6px 10px; border-radius: 8px; background: var(--raise); box-shadow: 0 0 0 1px var(--line), 0 8px 24px oklch(0 0 0 / .4); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.ghost { position: fixed; top: 0; left: 0; z-index: 10; max-width: 220px; padding: 6px 10px; border-radius: 8px; background: var(--raise); box-shadow: 0 0 0 1px var(--line), 0 8px 24px oklch(0 0 0 / .4); font-size: calc(13px * var(--scale)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #list li:not(.folder) button:first-child { padding-right: 36px; }
 #list .del { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; background: none; color: var(--muted); opacity: 0; }
 #list .del svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 #list li:is(:hover, :focus-within) .del, #list .del.sure { opacity: 1; }
 #list .del:hover { color: var(--bad); background: var(--hover); }
-#list .del.sure { width: auto; padding: 0 8px; color: var(--bad); background: oklch(0.3 0.06 25); font-size: 13px; }
+#list .del.sure { width: auto; padding: 0 8px; color: var(--bad); background: oklch(0.3 0.06 25); font-size: calc(13px * var(--scale)); }
 #notes section { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
 #revise input { flex: 1; }
 #editor { flex: 1; resize: none; border-color: transparent; background: none; line-height: 1.6; padding: 8px; }
@@ -168,23 +169,24 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 #settings { overflow-y: auto; }
 #jump { position: sticky; top: 0; align-self: start; flex: none; width: 176px; height: 100%; display: flex; flex-direction: column; gap: 2px; padding: 16px 0 16px 16px; }
 /* Who made it, the version and where updates live, pinned under the section list. */
-#about { margin-top: auto; padding: 0 12px; font-size: 12px; line-height: 18px; color: var(--muted); }
+#about { margin-top: auto; padding: 0 12px; font-size: calc(12px * var(--scale)); line-height: calc(18px * var(--scale)); color: var(--muted); }
 #about p:first-child { color: var(--soft); font-weight: 500; }
-#about #updates { height: auto; margin-top: 4px; padding: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 2px; font-size: 12px; }
+#about #updates { height: auto; margin-top: 4px; padding: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 2px; font-size: calc(12px * var(--scale)); }
 #about #updates:hover { color: var(--text); }
-#jump button { text-align: left; }
+#jump button { text-align: left; font-size: calc(15px * var(--scale)); }
 @media (max-width: 620px) {
   #settings { flex-direction: column; }
   #about { display: none; }
   #jump { display: flex; flex-direction: row; height: auto; width: auto; overflow-x: auto; padding: 8px 16px; background: var(--ground); border-bottom: 1px solid var(--line); z-index: 1; }
-  #prefs h2 { scroll-margin-top: 56px; }
+  #settings #prefs section { scroll-margin-top: 64px; }
 }
-#prefs { width: 100%; max-width: 560px; padding: 16px 16px 32px; align-self: start; display: grid; gap: 12px; align-content: start; }
-#prefs h2 { font-size: 16px; line-height: 24px; font-weight: 600; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-#prefs h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+#prefs { width: 100%; max-width: 560px; padding: 16px 16px 32px; align-self: start; display: grid; gap: 16px; align-content: start; }
+/* Each section is its own panel, so where one ends and the next begins is plain at a glance. */
+#prefs section { scroll-margin-top: 16px; display: grid; gap: 12px; padding: 20px; border-radius: 12px; background: oklch(1 0 0 / 0.03); box-shadow: inset 0 0 0 1px var(--line); }
+#prefs h2 { font-size: calc(20px * var(--scale)); line-height: calc(28px * var(--scale)); font-weight: 600; }
 #prefs label { display: grid; gap: 4px; font-weight: 500; }
 #prefs label :is(input, select, textarea, small) { font-weight: 400; }
-#prefs small { color: var(--muted); font-size: 13px; }
+#prefs small { color: var(--muted); font-size: calc(13px * var(--scale)); }
 #prefs .check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
 #prefs .lead { margin-top: -8px; }
 #prefs .check + small { margin: -8px 0 0 24px; }

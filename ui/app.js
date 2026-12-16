@@ -162,7 +162,7 @@ const depth = () => document.querySelector("[name=depth]:checked").value;
 const pick = () => (depth() === "deep" ? [prefs.deep_model || prefs.fast_model, true] : [prefs.fast_model || prefs.deep_model, false]);
 
 // shortcut: a keyword test decides what is worth a lookup; use the model to decide if this misses too much.
-const factual = (q) => /\b(who|what|when|where|which|how (many|much|old|tall|far|long|big))\b|\b(latest|current|newest|record|won|president|price|population)\b/i.test(q) || /\s[A-Z][a-z]/.test(q);
+const factual = (q) => /\b(who|what|when|where|which|how (many|much|old|tall|far|long|big))\b|\b(latest|current|newest|record|won|president|price|population|capital)\b/i.test(q);
 // Wikipedia intros for factual questions, when Settings allows going online. A failed lookup just means no reference.
 async function reference(q) {
   if (!prefs.look_up || prefs.local_only || !factual(q)) return "";
@@ -178,7 +178,7 @@ async function reference(q) {
     if ($("status").textContent === "Checking Wikipedia") $("status").textContent = was;
   }
 }
-for (const [q, want] of [["who is the president of the USA", true], ["And what is its population?", true], ["have you had a good day?", false], ["hello", false], ["Can we ship by Friday?", true]]) {
+for (const [q, want] of [["who is the president of the USA", true], ["And what is its population?", true], ["have you had a good day?", false], ["hello", false], ["Can we ship by Friday?", false]]) {
   console.assert(factual(q) === want, "factual", q);
 }
 
@@ -652,7 +652,7 @@ const heads = [...document.querySelectorAll("#prefs h2")];
 for (const h of heads) {
   const b = el("button", "", h.textContent);
   b.type = "button";
-  b.onclick = () => h.scrollIntoView({ behavior: "smooth", block: "start" });
+  b.onclick = () => h.closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
   $("jump").insertBefore(b, $("about"));
 }
 function markSection() {
@@ -679,6 +679,8 @@ function fillModels(ids) {
   drawPicker();
 }
 const setSolid = (v) => document.documentElement.style.setProperty("--solid", v + "%");
+const setScale = (v) => document.documentElement.style.setProperty("--scale", (v || 100) / 100);
+form.elements.text_size.oninput = (e) => setScale(e.target.value);
 form.elements.solid.oninput = (e) => setSolid(e.target.value);
 async function loadModels() {
   $("loaded").textContent = "Loading";
@@ -717,6 +719,7 @@ guard(async () => {
   fillModels([]);
   const ids = await loadModels();
   setSolid(prefs.solid);
+  setScale(prefs.text_size);
   // First run, or the server now has a different model: use what it offers.
   const stale = ids.length ? MODELS.filter((k) => !ids.includes(prefs[k])) : [];
   if (stale.length) {
