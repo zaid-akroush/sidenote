@@ -47,7 +47,10 @@ function addEntry(who, label, text) {
   $("empty")?.remove();
   const row = el("div", "entry");
   const line = el("p", "heard " + who, text);
-  line.prepend(el("b", "", label));
+  // Consecutive lines from one speaker read as one block, so name the speaker once.
+  const prev = $("page").lastElementChild?.querySelector(".heard");
+  if (who === "asked" || prev?.dataset.who !== who) line.prepend(el("b", "", label));
+  line.dataset.who = who;
   row.append(line);
   append(row);
   return row;
@@ -199,17 +202,6 @@ async function startListening() {
   $("listen").textContent = "Stop listening";
   $("listen").setAttribute("aria-pressed", "true");
   $("status").textContent = "Starting audio";
-  // Two people need two clean sources: microphone for you, system audio for the
-  // interviewer. Without headphones the microphone also hears the interviewer,
-  // so the two voices get mixed and mislabelled.
-  const onHeadphones = await (async () => {
-    try { return navigator.mediaDevices?.enumerateDevices &&
-      (await navigator.mediaDevices.enumerateDevices()).some((d) => d.label.includes("Headphones") || d.label.includes("Headset")); }
-    catch { return false; }
-  })();
-  if (!onHeadphones) {
-    problem("Wear headphones: the microphone must hear only you, the interviewer comes from the speakers. Without headphones the two voices mix up.");
-  }
   await invoke("set_listening", { on: true });
 }
 

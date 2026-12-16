@@ -117,6 +117,10 @@ fn set_listening(handle: AppHandle, app: State<App>, on: bool) {
     if !on {
         return;
     }
+    // Through speakers the microphone also hears the other person, and the two voices mix.
+    if let Some(name) = audio::output_name().filter(|n| n.to_lowercase().contains("speaker")) {
+        let _ = handle.emit("problem", format!("Sound is playing through {name}. Wear headphones so the microphone hears only you."));
+    }
     let running = Arc::new(AtomicBool::new(true));
     *slot = Some(running.clone());
     for (who, system) in [("me", false), ("them", true)] {

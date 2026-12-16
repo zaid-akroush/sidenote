@@ -108,6 +108,11 @@ pub fn wav(samples: &[f32]) -> Vec<u8> {
     b
 }
 
+/// Name of the device system sound plays through.
+pub fn output_name() -> Option<String> {
+    cpal::default_host().default_output_device()?.description().ok().map(|d| d.name().to_string())
+}
+
 /// Runs until `running` clears. Blocking: call it on its own thread.
 /// `system` taps the default output device instead of the microphone.
 /// While `muted` returns true the sound is replaced with silence.

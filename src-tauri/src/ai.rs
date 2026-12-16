@@ -99,9 +99,12 @@ pub async fn transcribe(s: &Settings, wav: Vec<u8>) -> Result<String, String> {
     let r = request(s, reqwest::Method::POST, &s.speech_url, &s.speech_key)?.multipart(form).timeout(Duration::from_secs(60));
     let v: Value = checked(r, "The speech server").await?.json().await.map_err(|e| e.to_string())?;
     let text = v["text"].as_str().unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ");
-    // Whisper labels non-speech as [MUSIC] or (applause).
-    let noise = (text.starts_with('[') && text.ends_with(']')) || (text.starts_with('(') && text.ends_with(')'));
-    Ok(if noise { String::new() } else { text })
+    Ok(if is_noise(&text) { String::new() } else { text })
+}
+
+/// Whisper labels non-speech as [MUSIC] or (applause), and turns hiss into digits or stray symbols.
+fn is_noise(t: &str) -> bool {
+    (t.starts_with('[') && t.ends_with(']')) || (t.starts_with('(') && t.ends_with(')')) || !t.chars().any(char::is_alphabetic)
 }
 
 #[cfg(test)]
@@ -120,6 +123,14 @@ mod tests {
             assert!(!ok(url, true), "{url}");
             assert!(ok(url, false), "{url}");
         }
+    }
+
+    #[test]
+    fn drops_noise_keeps_speech() {
+        for t in ["[MUSIC]", "(applause)", "00000000", "...", ""] {
+            assert!(super::is_noise(t), "{t}");
+        }
+        assert!(!super::is_noise("Can we ship by Friday?"));
     }
 
     #[test]
