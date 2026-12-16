@@ -39,7 +39,7 @@ async function quit() {
     await invoke("quit");
   }
 }
-$("quit").onclick = guard(quit);
+$("quit").onclick = () => invoke("hide_window");
 listen("closing", guard(quit));
 
 // ---- live ----
@@ -268,7 +268,11 @@ $("suggest").onclick = () => suggest();
 $("ask").onsubmit = (e) => { e.preventDefault(); ask(); };
 $("question").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } };
 addEventListener("keydown", (e) => { if (e.key === "Escape" && busy) { replyId++; busy = false; invoke("stop_reply"); } });
-listen("shortcut", ({ payload }) => { show("live"); ({ listen: toggleListening, screen: readScreen, suggest: () => suggest() })[payload](); });
+listen("shortcut", ({ payload }) => {
+  if (["live", "notes", "settings"].includes(payload)) return show(payload);
+  show("live");
+  ({ listen: toggleListening, screen: readScreen, suggest: () => suggest() })[payload]();
+});
 
 // The picker beside Fast/Deep changes the model for the depth that is selected.
 const depthModel = () => (depth() === "deep" ? "deep_model" : "fast_model");
@@ -471,9 +475,10 @@ guard(async () => {
   fillModels([]);
   const ids = await loadModels();
   setSolid(prefs.solid);
-  // First run: start with one model for everything.
-  if (ids.length && MODELS.every((k) => !prefs[k])) {
-    for (const k of MODELS) prefs[k] = form.elements[k].value = ids[0];
+  // First run, or the server now has a different model: use what it offers.
+  const stale = ids.length ? MODELS.filter((k) => !ids.includes(prefs[k])) : [];
+  if (stale.length) {
+    for (const k of stale) prefs[k] = form.elements[k].value = ids[0];
     drawPicker();
     await invoke("set_settings", { settings: prefs });
   }

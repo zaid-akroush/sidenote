@@ -18,8 +18,10 @@
 #page:focus-visible { outline-offset: -2px; }
 html { background: transparent; }
 body { height: 100vh; display: flex; flex-direction: column; color: var(--text); overflow: hidden; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
-/* Matches the native corner radius set in main.rs, like other Mac windows. */
-.mac body { border-radius: 16px; }
+/* macOS draws a native window (tauri.macos.conf.json): its corners, border and close button replace ours. */
+.mac body { border-radius: 0; box-shadow: none; }
+.mac header { padding-left: 88px; }
+.mac #quit { display: none; }
 .sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -36,7 +38,7 @@ input:not([type=checkbox], [type=radio], [type=range]):hover, select:hover, text
 #listen[aria-pressed=true] { background: var(--warm); color: var(--warm-ink); }
 
 header { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px 0 16px; background: var(--deep); border-bottom: 1px solid var(--line); cursor: grab; user-select: none; }
-.mark { width: 24px; height: 24px; flex: none; margin-right: 8px; }
+.mark { width: 20px; height: 20px; flex: none; margin: 0 8px 0 4px; }
 .mark .s { fill: var(--text); stroke: var(--text); stroke-width: 4; stroke-linejoin: round; }
 .mark .dot { fill: var(--warm); }
 nav { display: flex; gap: 4px; }

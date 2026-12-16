@@ -1,0 +1,12 @@
+{
+  "app": {
+    "windows": [{
+      "label": "main", "title": "Sidenote",
+      "width": 780, "height": 500, "minWidth": 420, "minHeight": 320,
+      "alwaysOnTop": true, "visibleOnAllWorkspaces": true, "skipTaskbar": true,
+      "transparent": true, "contentProtected": true,
+      "decorations": true, "titleBarStyle": "Overlay", "hiddenTitle": true,
+      "trafficLightPosition": { "x": 16, "y": 26 }
+    }]
+  }
+}

@@ -289,25 +289,50 @@ fn hold_to_talk(app: AppHandle, pressed: bool) {
     talk(&app, pressed)
 }
 
+fn show_window(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize().and_then(|()| w.show()).and_then(|()| w.set_focus());
+    }
+}
+
 fn toggle_window(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
-        let _ = if w.is_visible().unwrap_or(true) { w.hide() } else { w.show().and_then(|()| w.set_focus()) };
+        // A minimised window counts as visible, so bring it back instead of hiding it.
+        if w.is_visible().unwrap_or(true) && !w.is_minimized().unwrap_or(false) {
+            let _ = w.hide();
+        } else {
+            show_window(app);
+        }
     }
 }
 
 /// The logo in the menu bar (Windows: notification area), so the window can be found while hidden.
 fn tray(app: &tauri::App) -> tauri::Result<()> {
-    use tauri::menu::{Menu, MenuItem};
-    let toggle = MenuItem::with_id(app, "toggle", "Show or hide Sidenote", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Sidenote", true, None::<&str>)?;
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+    let item = |id: &str, text: &str, key: Option<&str>| MenuItem::with_id(app, id, text, true, key);
+    let menu = Menu::with_items(app, &[
+        &item("listen", "Listen or stop listening", Some("CmdOrCtrl+Alt+L"))?,
+        &item("screen", "Read screen", Some("CmdOrCtrl+Alt+S"))?,
+        &item("suggest", "Answer now", Some("CmdOrCtrl+Alt+A"))?,
+        &PredefinedMenuItem::separator(app)?,
+        &item("live", "Live", None)?,
+        &item("notes", "Notes", None)?,
+        &item("settings", "Settings", None)?,
+        &PredefinedMenuItem::separator(app)?,
+        &item("toggle", "Show or hide window", Some("CmdOrCtrl+Alt+H"))?,
+        &item("quit", "Quit Sidenote", None)?,
+    ])?;
     let mut tray = tauri::tray::TrayIconBuilder::new()
         .tooltip("Sidenote")
-        .menu(&Menu::with_items(app, &[&toggle, &quit])?)
+        .menu(&menu)
         .on_menu_event(|app, e| match e.id.as_ref() {
             "toggle" => toggle_window(app),
             // The page saves the note first, then calls `quit`.
             "quit" => drop(app.emit("closing", ())),
-            _ => {}
+            action => {
+                show_window(app);
+                let _ = app.emit("shortcut", action);
+            }
         });
     // macOS tints a black template icon to fit the menu bar; Windows shows the colour app icon.
     if cfg!(target_os = "macos") {
@@ -334,10 +359,10 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(App::default())
         .on_window_event(|window, event| {
-            // Alt+F4 and similar: let the page save first, then it calls `quit`.
+            // The close button and Alt+F4 only hide the window, so shortcuts keep working. Quit is in the menu bar.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                let _ = window.emit("closing", ());
+                let _ = window.hide();
             }
         })
         .setup(|app| {
@@ -346,12 +371,6 @@ fn main() {
             tray(app)?;
             let handle = app.handle();
             let window = app.get_webview_window("main").ok_or("no window")?;
-            // Native rounded corners and shadow, the same radius as other Mac windows; the page matches it.
-            #[cfg(target_os = "macos")]
-            {
-                use tauri::window::{Effect, EffectState, EffectsBuilder};
-                window.set_effects(EffectsBuilder::new().effect(Effect::HudWindow).state(EffectState::Active).radius(16.0).build())?;
-            }
             if let Ok(bytes) = fs::read(settings_file(handle)?) {
                 let s: Settings = serde_json::from_slice(&bytes).unwrap_or_default();
                 window.set_content_protected(s.hide_from_capture)?;

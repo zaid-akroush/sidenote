@@ -18,7 +18,7 @@ Install and models: [Setup](SETUP.md), [Models](MODELS.md).
 | **Notes** | Every saved session. Edit one, ask the model to rewrite it ("list only the action items"), or delete it. *Open folder* shows the plain Markdown files. |
 | **Settings** | Servers, answer style, window opacity and privacy options. |
 
-Drag the header to move the window. The cross quits and saves the note first.
+Drag the header to move the window. The close button hides it; Sidenote keeps running in the menu bar (Windows: notification area), where you can also start actions, open a view, or quit.
 
 ## Actions
 
