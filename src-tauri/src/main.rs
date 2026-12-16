@@ -305,8 +305,21 @@ fn delete_note(app: AppHandle, id: String) -> Res<()> {
 
 #[tauri::command]
 fn open_notes_folder(app: AppHandle) -> Res<()> {
+    open(&notes_dir(&app)?.to_string_lossy())
+}
+
+/// Where new versions are published. Fixed here, so the page cannot open arbitrary addresses.
+const UPDATES: &str = "https://github.com/zaid-akroush/sidenote/releases";
+
+#[tauri::command]
+fn open_updates() -> Res<()> {
+    open(UPDATES)
+}
+
+/// Opens a folder or web address with the system's default app.
+fn open(target: &str) -> Res<()> {
     let opener = if cfg!(target_os = "macos") { "open" } else { "explorer" };
-    std::process::Command::new(opener).arg(notes_dir(&app)?).spawn().map(drop).map_err(text)
+    std::process::Command::new(opener).arg(target).spawn().map(drop).map_err(text)
 }
 
 /// The on-screen Hold to talk button: the page sends press and release like the keys do.
@@ -425,7 +438,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_settings, set_settings, list_models, ask, condense, look_up, stop_reply, set_listening, read_screen,
-            list_notes, save_note, delete_note, open_notes_folder, hold_to_talk, hide_window, quit
+            list_notes, save_note, delete_note, open_notes_folder, open_updates, hold_to_talk, hide_window, quit
         ])
         .build(tauri::generate_context!())
         .expect("Sidenote could not start")

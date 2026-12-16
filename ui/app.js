@@ -518,6 +518,8 @@ $("new").onclick = guard(async () => {
   $("editor").focus();
 });
 $("folder").onclick = guard(() => invoke("open_notes_folder"));
+$("updates").onclick = guard(() => invoke("open_updates"));
+window.__TAURI__.app.getVersion().then((v) => ($("version").textContent = v)).catch(() => {});
 $("delete").onclick = guard(async () => {
   if ($("delete").textContent !== "Confirm delete") return void ($("delete").textContent = "Confirm delete");
   await deleteNote(open);
@@ -530,7 +532,7 @@ for (const h of heads) {
   const b = el("button", "", h.textContent);
   b.type = "button";
   b.onclick = () => h.scrollIntoView({ behavior: "smooth", block: "start" });
-  $("jump").append(b);
+  $("jump").insertBefore(b, $("about"));
 }
 function markSection() {
   const box = $("settings"), top = box.getBoundingClientRect().top + 40;

@@ -153,11 +153,17 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 #editor:hover { border-color: transparent; }
 
 #settings { overflow-y: auto; }
-#jump { position: sticky; top: 0; align-self: start; flex: none; width: 176px; display: grid; gap: 2px; padding: 16px 0 16px 16px; }
+#jump { position: sticky; top: 0; align-self: start; flex: none; width: 176px; height: 100%; display: flex; flex-direction: column; gap: 2px; padding: 16px 0 16px 16px; }
+/* Who made it, the version and where updates live, pinned under the section list. */
+#about { margin-top: auto; padding: 0 12px; font-size: 12px; line-height: 18px; color: var(--muted); }
+#about p:first-child { color: var(--soft); font-weight: 500; }
+#about #updates { height: auto; margin-top: 4px; padding: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 2px; font-size: 12px; }
+#about #updates:hover { color: var(--text); }
 #jump button { text-align: left; }
 @media (max-width: 620px) {
   #settings { flex-direction: column; }
-  #jump { display: flex; width: auto; overflow-x: auto; padding: 8px 16px; background: var(--ground); border-bottom: 1px solid var(--line); z-index: 1; }
+  #about { display: none; }
+  #jump { display: flex; flex-direction: row; height: auto; width: auto; overflow-x: auto; padding: 8px 16px; background: var(--ground); border-bottom: 1px solid var(--line); z-index: 1; }
   #prefs h2 { scroll-margin-top: 56px; }
 }
 #prefs { width: 100%; max-width: 560px; padding: 16px; display: grid; gap: 12px; align-content: start; }
