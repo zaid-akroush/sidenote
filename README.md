@@ -12,12 +12,18 @@ Shortcuts (Ctrl+Alt, or Cmd+Option on a Mac): `L` listen, `S` read screen, `A` a
 
 By default the app only connects to this computer. Untick "Block connections" in Settings to use a hosted API.
 
-## macOS 14.6 or later (not yet tested)
+## macOS 14.6 or later (Apple silicon)
 
-1. Install Rust and the Xcode command line tools, then `brew install llama.cpp whisper-cpp`.
-2. `npx @tauri-apps/cli@2 build`, then move `Sidenote.app` to Applications.
-3. `sh scripts/start.sh model.gguf mmproj.gguf ggml-small-q5_1.bin`
-4. Allow microphone, system audio and screen recording when asked.
+Double-click `Sidenote.command`. It starts both servers from `local/`, opens the app, and stops the servers when the app quits. Allow microphone, system audio and screen recording when asked.
+
+One-time setup:
+
+1. Install Rust and Xcode, then `npx @tauri-apps/cli@2 build --bundles app`.
+2. Unpack the `macos-arm64` build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) (tested: b13171) into `local/llama/`.
+3. Build `whisper-server` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (tested: v1.9.6) with `-DBUILD_SHARED_LIBS=OFF -DGGML_METAL_EMBED_LIBRARY=ON` and copy it to `local/whisper/`.
+4. Put `Qwen3.5-4B-Q4_K_M.gguf` and `mmproj-F16.gguf` from [unsloth/Qwen3.5-4B-GGUF](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF), and `ggml-small-q5_1.bin` from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp), into `local/models/`.
+
+Other models: `sh scripts/start.sh model.gguf mmproj.gguf speech.bin`.
 
 `.github/workflows/build.yml` builds both platforms on GitHub.
 

@@ -239,8 +239,8 @@ async function finishSession() {
     try {
       await invoke("ask", { model, think: false, onText, messages: [
         system("Turn this transcript into notes. First line: a title of at most 8 words, without markup. Then the key points, decisions and follow-ups as short '- ' lines. Use only what was said."),
-        // ponytail: keeps the last 24k characters; summarise in parts if sessions outgrow that.
-        { role: "user", content: said.slice(-24000) },
+        // ponytail: keeps the last 12k characters to fit the 8192-token macOS context; summarise in parts if sessions outgrow that.
+        { role: "user", content: said.slice(-12000) },
       ] });
     } finally {
       if (id === replyId) busy = false;
