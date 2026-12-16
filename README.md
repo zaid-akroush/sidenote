@@ -26,10 +26,11 @@ A private meeting assistant that runs on your own computer. It listens to a conv
 
 | | Windows | macOS 14.6+ (Apple silicon) |
 | --- | --- | --- |
-| Run | `Sidenote.cmd` | `Sidenote.command` |
+| Download | [Latest release](https://github.com/zaid-akroush/sidenote/releases/latest): the `x64-setup.exe` installer or `sidenote.exe` | [Latest release](https://github.com/zaid-akroush/sidenote/releases/latest): `.dmg` |
+| Run | `sidenote.exe` (or `Sidenote.cmd`) | `Sidenote.command` |
 | First-time setup | [Windows setup](docs/SETUP.md#windows) | [macOS setup](docs/SETUP.md#macos) |
 
-The launcher starts the model and speech servers, opens the app, and stops the servers when you quit.
+The launcher starts the model and speech servers, opens the app, and stops the servers when you quit. On Windows, `sidenote.exe` built from this folder does the same on its own. The releases hold only the app: the models and servers come from the setup steps.
 
 Shortcuts work from any app (Ctrl+Alt on Windows, Cmd+Option on a Mac): `L` listen, `S` read screen, `A` answer now, `H` hide or show, hold `Space` to ask by voice.
 

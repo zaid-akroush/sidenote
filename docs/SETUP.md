@@ -10,7 +10,7 @@ Sidenote is the app plus two local servers: a model server for answers (port 809
 
 1. Build the app: `npx @tauri-apps/cli@2 build`. Rust is expected in `D:\rust`; set `RUSTUP_HOME` and `CARGO_HOME` to its subfolders.
 2. Edit `models.ini` to choose which models the app offers. Ornith 1.5 9B is the default.
-3. Run `Sidenote.cmd`.
+3. Run `Sidenote.cmd`, or `src-tauri\target\release\sidenote.exe`, which starts the servers itself.
 
 The launcher starts both servers, opens the app and stops the servers when the app quits. Pick a model beside Fast or Deep, or in Settings.
 
