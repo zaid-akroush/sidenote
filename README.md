@@ -37,3 +37,7 @@ Shortcuts work from any app (Ctrl+Alt on Windows, Cmd+Option on a Mac): `L` list
 - Hiding from capture is complete on Windows 10 2004 or later. Recent macOS versions let apps using ScreenCaptureKit capture protected windows, so test it in your meeting app first.
 - It cannot hide from a camera pointed at the screen.
 - Recording a conversation may need everyone's consent where you live.
+
+## Credits
+
+The logo lettering is based on [Comic Neue](https://github.com/crozynski/comicneue) by Craig Rozynski, used under the SIL Open Font License 1.1.
