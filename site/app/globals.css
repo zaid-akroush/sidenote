@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/* Tokens mirror the app (ui/style.css): a green-tinted neutral ramp and the logo's peach. */
+:root {
+  --ground: oklch(0.225 0.006 160);
+  --deep: oklch(0.185 0.006 160);
+  --raise: oklch(0.275 0.007 160);
+  --hover: oklch(0.32 0.008 160);
+  --line: oklch(0.95 0.01 160 / 0.1);
+  --text: oklch(0.95 0.006 120);
+  --soft: oklch(0.78 0.01 160);
+  --muted: oklch(0.69 0.01 160);
+  --warm: oklch(0.82 0.105 58);
+  --warm-ink: oklch(0.24 0.04 50);
+  --bad: oklch(0.78 0.1 25);
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-deep: var(--deep);
+  --color-raise: var(--raise);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-warm: var(--warm);
+  --color-warm-ink: var(--warm-ink);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-hanken), sans-serif;
+}
+
+@layer base {
+  html { color-scheme: dark; scroll-padding-top: 80px; }
+  body { background: var(--ground); color: var(--text); font: 400 17px/1.6 var(--font-sans); }
+  h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+  h1 { font-size: 40px; }
+  h2 { font-size: 32px; }
+  h3 { font-size: 20px; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--warm); color: var(--warm-ink); }
+  :focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  @media (min-width: 768px) {
+    h1 { font-size: 64px; }
+    h2 { font-size: 44px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+}
+
+@layer components {
+  .wrap { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 24px; }
+  .section { padding-block: 72px; }
+  @media (min-width: 768px) { .section { padding-block: 120px; } }
+  .eyebrow { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; color: var(--warm); margin-bottom: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 16px; background: var(--deep); transition: border-color 0.2s, background-color 0.2s; }
+  .card:hover { border-color: oklch(0.82 0.105 58 / 0.45); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 8px; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: filter 0.15s, transform 0.15s, background-color 0.15s; }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.6; cursor: default; transform: none; filter: none; }
+  .btn-primary { background: var(--warm); color: var(--warm-ink); }
+  .btn-secondary { border: 1px solid var(--line); }
+  .btn-secondary:hover { background: var(--raise); }
+  .glow { background: radial-gradient(50% 50% at 50% 50%, oklch(0.82 0.105 58 / 0.18), transparent); }
+}
+
+/* Hero headline, word by word. CSS so it does not wait for scripts. */
+@keyframes rise { from { opacity: 0; transform: translateY(0.4em); } }
+.word { display: inline-block; animation: rise 0.5s ease-out both; }
+
+/* Each half is at least as wide as the screen, so the loop never shows a gap. */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { display: flex; width: max-content; animation: marquee 30s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+.marquee ul { display: flex; min-width: 100vw; justify-content: space-around; }
+
+details::details-content { height: 0; overflow: clip; transition: height 0.25s ease-out, content-visibility 0.25s allow-discrete; }
+details[open]::details-content { height: auto; }
+:root { interpolate-size: allow-keywords; }
+
+@media (prefers-reduced-motion: reduce) {
+  .word, .marquee { animation: none; }
+  .marquee { width: auto; }
+  .marquee ul { min-width: 0; flex-wrap: wrap; width: 100%; justify-content: center; }
+  .marquee ul[aria-hidden] { display: none; }
+  .btn:hover { transform: none; }
+  details::details-content { transition: none; }
+}
