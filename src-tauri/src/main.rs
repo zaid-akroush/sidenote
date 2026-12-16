@@ -489,11 +489,13 @@ fn tray(app: &tauri::App) -> tauri::Result<()> {
                 let _ = app.emit("shortcut", action);
             }
         });
-    // macOS tints a black template icon to fit the menu bar; Windows shows the colour app icon.
+    // macOS tints a black template icon to fit the menu bar. Windows gets the same glyph in white:
+    // the colour app icon is a dark tile that turns to mush at tray size on a dark taskbar.
+    // ponytail: white only, so it fades on the light taskbar theme; pick by theme if anyone uses it.
     if cfg!(target_os = "macos") {
         tray = tray.icon_templated(tauri::include_image!("icons/tray.png"));
-    } else if let Some(icon) = app.default_window_icon().cloned() {
-        tray = tray.icon(icon);
+    } else {
+        tray = tray.icon(tauri::include_image!("icons/tray-light.png"));
     }
     tray.build(app)?;
     Ok(())
