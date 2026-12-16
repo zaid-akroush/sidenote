@@ -34,16 +34,16 @@
 
 ## Features
 
-- 🎧 **Live transcript**: hears your microphone and the other person's audio, and writes down who said what.
-- 💬 **Suggested answers**: when the other person asks something, a reply you could say appears beside their line, in your voice.
-- 📝 **Answers from your notes**: keep prepared answers in your notes, such as interview questions, and Sidenote answers from them.
-- 🖥️ **Reads your screen**: copies the questions and tasks on screen and answers each one, code included.
-- 🎙️ **Hold to talk**: ask a question by voice without touching the window.
-- 🗂️ **Notes that write themselves**: each conversation is saved as plain Markdown with a summary on top. Sort notes into folders by dragging, and rewrite them with a sentence.
-- 🧠 **Long meetings**: older parts are folded into a running summary, so the model never runs out of room.
-- 🔎 **Fact checks**: optional Wikipedia lookups for people, events and anything current. Off by default.
-- 🔒 **Stays on your computer**: by default it only connects to your own machine, and its window is hidden from screen shares.
-- 🎨 **Fits your setup**: light and dark themes, text size, opacity, and any local model you point it at.
+- **Live transcript**: hears your microphone and the other person's audio, and writes down who said what.
+- **Suggested answers**: when the other person asks something, a reply you could say appears beside their line, in your voice.
+- **Answers from your notes**: keep prepared answers in your notes, such as interview questions, and Sidenote answers from them.
+- **Reads your screen**: copies the questions and tasks on screen and answers each one, code included.
+- **Hold to talk**: ask a question by voice without touching the window.
+- **Notes that write themselves**: each conversation is saved as plain Markdown with a summary on top. Sort notes into folders by dragging, and rewrite them with a sentence.
+- **Long meetings**: older parts are folded into a running summary, so the model never runs out of room.
+- **Fact checks**: optional Wikipedia lookups for people, events and anything current. Off by default.
+- **Stays on your computer**: by default it only connects to your own machine, and its window is hidden from screen shares.
+- **Fits your setup**: light and dark themes, text size, opacity, and any local model you point it at.
 
 ## Screenshots
 
