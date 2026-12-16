@@ -202,7 +202,7 @@ async function startListening() {
   // Two people need two clean sources: microphone for you, system audio for the
   // interviewer. Without headphones the microphone also hears the interviewer,
   // so the two voices get mixed and mislabelled.
-  const onHeadphones = (() => {
+  const onHeadphones = await (async () => {
     try { return navigator.mediaDevices?.enumerateDevices &&
       (await navigator.mediaDevices.enumerateDevices()).some((d) => d.label.includes("Headphones") || d.label.includes("Headset")); }
     catch { return false; }
