@@ -214,7 +214,7 @@ const suggest = guard(async (row, lines) => {
   // Name the exact line to answer: asked to "say what comes next", small models write another question instead.
   await answer(row, model, [
     system("The other person in the conversation just spoke. Write what the user should say back, in first person, as the user's own words to say out loud. If they asked a question, answer it directly with the facts. If they asked for an opinion or an experience, give one the user could say, based on the background from the user when there is one; never say you are an AI or have no preferences. Otherwise suggest a short reply. Never answer with a question. No quotation marks around the reply. The lines come from speech recognition, which mishears words: read them by context (\"TCP and UTC\" in a networking question means TCP and UDP)."),
-    { role: "user", content: `Earlier in the conversation:\n${recent(6, transcript.slice(0, transcript.indexOf(said[0])))}\n\nThe other person just said: "${text}"${await reference(text)}` },
+    { role: "user", content: `Earlier in the conversation:\n${recent(6, transcript.slice(0, transcript.indexOf(said[0])))}\n\nThe other person just said: "${text}"${fromNotes(text)}${await reference(text)}` },
   ], think, "suggest");
 });
 
@@ -228,7 +228,7 @@ const ask = guard(async () => {
   // A follow-up like "what is its population?" is searched together with the question before it.
   const subject = /\b(it|its|they|their|them|he|she|his|her|that|there)\b/i.test(q) ? chat.at(-2)?.content ?? "" : "";
   const ref = await reference(`${subject} ${q}`.trim());
-  const context = (transcript.length ? `Conversation so far:\n${conversation()}\n\nQuestion: ${q}` : q) + ref;
+  const context = (transcript.length ? `Conversation so far:\n${conversation()}\n\nQuestion: ${q}` : q) + fromNotes(q) + ref;
   // With a fresh reference, earlier unchecked guesses are left out: the small model repeats its own past answer over the reference.
   const earlier = chat.slice(-6).filter((m) => !(ref.includes("Wikipedia reference") && m.role === "assistant" && unchecked(m.content)));
   const text = await answer(row, model, [system("You answer the user's questions."), ...earlier, { role: "user", content: context }], think);
@@ -297,6 +297,24 @@ const written = () => transcript.map((t) => `${t.who === "them" ? "Them" : t.ech
 // Without headphones the microphone also hears the speakers, so the same words arrive twice.
 // With headphones, "me" is the microphone (you) and "them" is system audio (interviewer).
 const words = (t) => new Set(t.toLowerCase().match(/[\p{L}\p{N}]+/gu));
+
+// The user's notes are a reference the model can answer from, such as prepared interview answers.
+// Each bullet or paragraph is a piece; the few sharing the most words with the question go along with it.
+// ponytail: word overlap, no embeddings; good enough for "process vs thread" finding its bullet.
+const COMMON = new Set("the a an and or of to in on for with is are was were be do does did you your i we it its this that what how why when which who can could would should about me us my our tell explain difference between".split(" "));
+const keyWords = (t) => new Set([...words(t)].filter((w) => w.length > 2 && !COMMON.has(w)));
+let knowledge = []; // { text, keys }
+const learnNotes = (all) => {
+  knowledge = all.flatMap((n) => n.text.split("\n## Transcript")[0].split(/\n(?=- )|\n{2,}/))
+    .map((t) => t.trim()).filter((t) => t.length > 30 && !t.startsWith("#"))
+    .map((text) => ({ text, keys: keyWords(text) }));
+};
+function fromNotes(q) {
+  const want = keyWords(q);
+  const hits = knowledge.map((k) => [k.text, [...want].filter((w) => k.keys.has(w)).length])
+    .filter(([, n]) => n >= 2 || (n && n * 2 >= want.size)).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  return hits.length ? `\n\nFrom the user's own notes (use these when they answer the question):\n${hits.map(([t]) => t).join("\n")}` : "";
+}
 function echoOf(a, b) {
   const [x, y] = [words(a), words(b)];
   return x.size > 2 && [...x].filter((w) => y.has(w)).length / x.size >= 0.8;
@@ -485,7 +503,9 @@ const loadNotes = guard(async () => {
   await flushNote();
   // Keep the objects that are in use, so the list, the editor and a running session share one copy.
   const used = [open, session?.note].filter(Boolean);
-  notes = (await invoke("list_notes")).map((n) => used.find((u) => u.id === n.id) || Object.assign(n, { folder: n.folder ?? "" }));
+  const all = await invoke("list_notes");
+  learnNotes(all);
+  notes = all.map((n) => used.find((u) => u.id === n.id) || Object.assign(n, { folder: n.folder ?? "" }));
   for (const n of notes) n.folder ??= "";
   folderNames = await invoke("list_folders");
   drawNotes();
@@ -838,6 +858,7 @@ guard(async () => {
     if (f.type === "checkbox") f.checked = v; else if (!MODELS.includes(k)) f.value = v;
   }
   fillModels([]);
+  invoke("list_notes").then(learnNotes).catch(() => {});
   // Look first: the model list can take seconds, and the window should not show the wrong theme meanwhile.
   setSolid(prefs.solid);
   setScale(prefs.text_size);
