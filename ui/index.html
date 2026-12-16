@@ -141,14 +141,15 @@
       <label>Transcription model<input name="speech_model"></label>
       <label>Transcription server key<input name="speech_key" type="password" autocomplete="off" placeholder="Only if the server needs one"></label>
     </section>
-    <!-- Shows while the form differs from what is saved. -->
-    <div id="dock" role="region" aria-label="Unsaved changes" hidden>
-      <span>Unsaved changes</span>
-      <button type="button" id="discard">Discard</button>
-      <button type="submit">Save changes</button>
-    </div>
   </form>
 </main>
+
+<!-- Shows on every page while Settings differs from what is saved, so a half-applied change cannot hide. -->
+<div id="dock" role="region" aria-label="Unsaved settings" hidden>
+  <span>Unsaved settings</span>
+  <button type="button" id="discard">Discard</button>
+  <button type="submit" form="prefs">Save changes</button>
+</div>
 <script src="app.js"></script>
 </body>
 </html>

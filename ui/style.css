@@ -193,6 +193,8 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 #dock #discard:hover { background: var(--hover); }
 #dock [type=submit] { background: var(--text); color: var(--ink); font-weight: 600; }
 #dock [type=submit]:hover { background: var(--primary-hover); }
+/* Away from Settings it sits under the title bar, clear of the question box. */
+body:has(#settings[hidden]) #dock { bottom: auto; top: 60px; }
 @keyframes rise { from { opacity: 0; translate: -50% 8px; } }
 #prefs { padding-bottom: 80px; }
 #about #updates { height: auto; margin-top: 4px; padding: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 2px; font-size: calc(12px * var(--scale)); }
