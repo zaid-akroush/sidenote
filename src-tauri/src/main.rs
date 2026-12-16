@@ -521,6 +521,8 @@ fn main() {
             }
         })
         .setup(|app| {
+            #[cfg(windows)]
+            start_servers(app.handle().clone());
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             tray(app)?;
@@ -565,9 +567,51 @@ fn main() {
             if let tauri::RunEvent::Reopen { .. } = event {
                 show_window(app);
             }
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(windows)]
+            if let tauri::RunEvent::Exit = event {
+                for pid in app.state::<Servers>().0.lock().unwrap().iter() {
+                    let _ = hidden("taskkill").args(["/F", "/PID", pid]).status();
+                }
+            }
+            #[cfg(not(any(target_os = "macos", windows)))]
             let _ = (app, event);
         });
+}
+
+/// Process ids of the model and speech servers this app started, stopped when it quits.
+#[cfg(windows)]
+#[derive(Default)]
+struct Servers(Mutex<Vec<String>>);
+
+#[cfg(windows)]
+fn hidden(program: &str) -> std::process::Command {
+    use std::os::windows::process::CommandExt;
+    let mut c = std::process::Command::new(program);
+    c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    c
+}
+
+/// Starts the servers with the launcher script, so the exe runs on its own without Sidenote.cmd.
+/// Servers already listening are left alone, and the script prints only the ids of those it starts.
+// ponytail: script path is fixed at build time, so the exe works only from this checkout.
+#[cfg(windows)]
+fn start_servers(app: AppHandle) {
+    app.manage(Servers::default());
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "\\..\\scripts\\start.ps1");
+    std::thread::spawn(move || {
+        let out = hidden("powershell")
+            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-ServersOnly"])
+            .output();
+        match out {
+            Ok(o) => {
+                let ids = String::from_utf8_lossy(&o.stdout).split_whitespace().map(String::from).collect();
+                *app.state::<Servers>().0.lock().unwrap() = ids;
+            }
+            Err(e) => {
+                let _ = app.emit("problem", format!("Could not start the model servers: {e}"));
+            }
+        }
+    });
 }
 
 #[cfg(test)]
