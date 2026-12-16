@@ -116,8 +116,13 @@ pub async fn transcribe(s: &Settings, wav: Vec<u8>) -> Result<String, String> {
 }
 
 /// Whisper labels non-speech as [MUSIC] or (applause), and turns hiss into digits or stray symbols.
+/// Room noise that passes the volume gate also comes back as stock words Whisper learnt from subtitles.
+// ponytail: fixed list of Whisper's usual inventions; a real "you" said alone is lost, which costs little.
 fn is_noise(t: &str) -> bool {
+    let bare = t.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+    const INVENTED: [&str; 6] = ["you", "i", "bye", "thanks for watching", "thank you for watching", "please subscribe"];
     (t.starts_with('[') && t.ends_with(']')) || (t.starts_with('(') && t.ends_with(')')) || !t.chars().any(char::is_alphabetic)
+        || INVENTED.contains(&bare.as_str())
 }
 
 const WIKI: &str = "https://en.wikipedia.org/w/api.php";
@@ -192,10 +197,12 @@ mod tests {
 
     #[test]
     fn drops_noise_keeps_speech() {
-        for t in ["[MUSIC]", "(applause)", "00000000", "...", ""] {
+        for t in ["[MUSIC]", "(applause)", "00000000", "...", "", "you", "I", "Thanks for watching!"] {
             assert!(super::is_noise(t), "{t}");
         }
-        assert!(!super::is_noise("Can we ship by Friday?"));
+        for t in ["Can we ship by Friday?", "Thank you.", "Why?", "I agree."] {
+            assert!(!super::is_noise(t), "{t}");
+        }
     }
 
     #[test]
