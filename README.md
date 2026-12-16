@@ -40,4 +40,4 @@ Shortcuts work from any app (Ctrl+Alt on Windows, Cmd+Option on a Mac): `L` list
 
 ## Credits
 
-The logo lettering is based on [Comic Neue](https://github.com/crozynski/comicneue) by Craig Rozynski, used under the SIL Open Font License 1.1.
+The logo lettering is based on [Gochi Hand](https://fonts.google.com/specimen/Gochi+Hand) by Huerta Tipográfica, used under the SIL Open Font License 1.1.
