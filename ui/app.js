@@ -385,6 +385,11 @@ $("model").onchange = guard(async () => {
 
 // ---- notes ----
 let notes = [];
+let folderNames = [];
+// Folders the user closed stay closed between launches.
+const closed = new Set(JSON.parse(localStorage.getItem("closedFolders") || "[]"));
+const keepClosed = () => localStorage.setItem("closedFolders", JSON.stringify([...closed]));
+let naming = null; // { from } while a folder row shows its name box; from is null for a new folder
 let open = null;
 let saveTimer;
 const stamp = () => {
@@ -395,7 +400,9 @@ const loadNotes = guard(async () => {
   await flushNote();
   // Keep the objects that are in use, so the list, the editor and a running session share one copy.
   const used = [open, session?.note].filter(Boolean);
-  notes = (await invoke("list_notes")).map((n) => used.find((u) => u.id === n.id) || n);
+  notes = (await invoke("list_notes")).map((n) => used.find((u) => u.id === n.id) || Object.assign(n, { folder: n.folder ?? "" }));
+  for (const n of notes) n.folder ??= "";
+  folderNames = await invoke("list_folders");
   drawNotes();
 });
 async function writeNote(note, text) {
@@ -409,35 +416,124 @@ function lockEditor() {
   for (const e of [$("editor"), $("delete"), ...$("revise").elements]) e.disabled = locked;
   if (open) $("saved").textContent = locked ? "Still being written" : "";
 }
+// Folders first, each followed by its notes while open, then the notes that are in no folder.
 function drawNotes() {
   const q = $("search").value.toLowerCase();
   const found = notes.filter((n) => n.text.toLowerCase().includes(q));
-  $("list").replaceChildren(...found.map((n) => {
-    const b = el("button");
-    // In its own block so a long title ends in an ellipsis; buttons ignore text-overflow.
-    b.append(el("span", "title", n.text.split("\n")[0].replace(/^#+\s*/, "") || "Untitled"));
-    b.append(el("small", "", n.id.replace(/^(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)\d\d$/, "$1 $2:$3")));
-    b.toggleAttribute("aria-current", n === open);
-    b.onclick = guard(async () => { await flushNote(); openNote(n); });
-    const li = el("li");
-    li.append(b);
-    if (n !== session?.note) {
-      const del = el("button", "del");
-      del.innerHTML = TRASH;
-      del.ariaLabel = del.title = "Delete note";
-      const confirm = () => { del.classList.add("sure"); del.textContent = "Delete"; del.focus(); };
-      del.onclick = guard(async () => (del.classList.contains("sure") ? deleteNote(n) : confirm()));
-      // Right-click opens the system menu; deleting still asks once, like the button.
-      li.oncontextmenu = guard(async (e) => {
-        e.preventDefault();
-        const menu = await window.__TAURI__.menu.Menu.new({ items: [{ text: "Delete note…", action: confirm }] });
-        await menu.popup();
-      });
-      li.append(del);
+  const rows = naming?.from === null ? [nameRow(null)] : [];
+  for (const f of folderNames) {
+    const inside = found.filter((n) => n.folder === f);
+    if (q && !inside.length) continue;
+    const shown = q || !closed.has(f);
+    rows.push(folderRow(f, inside.length, shown));
+    if (shown) rows.push(...inside.map(noteRow));
+  }
+  rows.push(...found.filter((n) => !folderNames.includes(n.folder)).map(noteRow));
+  $("list").replaceChildren(...rows);
+  if (!found.length && !folderNames.length) $("list").append(el("p", "", q ? "No notes match." : "Notes appear here after you stop listening."));
+}
+const FOLDER = '<svg viewBox="0 0 16 16" aria-hidden="true"><path class="chev" d="M6 5l3 3-3 3"/></svg>';
+function folderRow(f, count, shown) {
+  if (naming?.from === f) return nameRow(f);
+  const li = el("li", "folder");
+  const b = el("button");
+  b.innerHTML = FOLDER;
+  b.append(el("span", "title", f), el("small", "", String(count)));
+  b.ariaExpanded = shown;
+  b.onclick = () => { closed.has(f) ? closed.delete(f) : closed.add(f); keepClosed(); drawNotes(); };
+  li.append(b);
+  li.oncontextmenu = guard(async (e) => {
+    e.preventDefault();
+    const menu = await window.__TAURI__.menu.Menu.new({ items: [
+      { text: "Rename folder", action: () => { naming = { from: f }; drawNotes(); } },
+      { text: "Delete folder (its notes move out)", action: guard(async () => { await invoke("delete_folder", { name: f }); await loadNotes(); }) },
+    ] });
+    await menu.popup();
+  });
+  dropTarget(li, f);
+  return li;
+}
+// Inline name box for a new folder or a rename: Enter or leaving the box saves, Escape cancels.
+function nameRow(from) {
+  const li = el("li", "folder naming");
+  const input = el("input");
+  input.value = from ?? "";
+  input.placeholder = "Folder name";
+  input.ariaLabel = from === null ? "New folder name" : `Rename ${from}`;
+  const done = async (save) => {
+    if (!naming) return;
+    naming = null;
+    const name = input.value.trim();
+    try {
+      if (save && name && name !== from) {
+        await invoke(from === null ? "create_folder" : "rename_folder", from === null ? { name } : { from, to: name });
+        if (closed.delete(from)) { closed.add(name); keepClosed(); }
+      }
+    } catch (e) {
+      problem(e);
+    } finally {
+      await loadNotes();
     }
-    return li;
-  }));
-  if (!found.length) $("list").append(el("p", "", q ? "No notes match." : "Notes appear here after you stop listening."));
+  };
+  input.onkeydown = (e) => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false); };
+  input.onblur = () => done(true);
+  li.append(input);
+  setTimeout(() => { input.focus(); input.select(); });
+  return li;
+}
+// Notes drag onto a folder, or onto a note in it; anywhere else in the list takes them out of folders.
+function dropTarget(node, folder) {
+  node.ondragover = (e) => {
+    if (!e.dataTransfer.types.includes("text/plain")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "move";
+    for (const o of [$("list"), ...$("list").querySelectorAll(".over")]) if (o !== node) o.classList.remove("over");
+    node.classList.add("over");
+  };
+  node.ondragleave = (e) => { if (!node.contains(e.relatedTarget)) node.classList.remove("over"); };
+  node.ondrop = guard(async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    node.classList.remove("over");
+    const n = notes.find((x) => x.id === e.dataTransfer.getData("text/plain"));
+    if (!n || n.folder === folder) return;
+    await flushNote();
+    await invoke("move_note", { id: n.id, folder });
+    n.folder = folder;
+    if (folder) { closed.delete(folder); keepClosed(); }
+    drawNotes();
+  });
+}
+dropTarget($("list"), "");
+function noteRow(n) {
+  const b = el("button");
+  // In its own block so a long title ends in an ellipsis; buttons ignore text-overflow.
+  b.append(el("span", "title", n.text.split("\n")[0].replace(/^#+\s*/, "") || "Untitled"));
+  b.append(el("small", "", n.id.replace(/^(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)\d\d$/, "$1 $2:$3")));
+  b.toggleAttribute("aria-current", n === open);
+  b.onclick = guard(async () => { await flushNote(); openNote(n); });
+  const li = el("li");
+  li.append(b);
+  if (n !== session?.note) {
+    const del = el("button", "del");
+    del.innerHTML = TRASH;
+    del.ariaLabel = del.title = "Delete note";
+    const confirm = () => { del.classList.add("sure"); del.textContent = "Delete"; del.focus(); };
+    del.onclick = guard(async () => (del.classList.contains("sure") ? deleteNote(n) : confirm()));
+    // Right-click opens the system menu; deleting still asks once, like the button.
+    li.oncontextmenu = guard(async (e) => {
+      e.preventDefault();
+      const menu = await window.__TAURI__.menu.Menu.new({ items: [{ text: "Delete note…", action: confirm }] });
+      await menu.popup();
+    });
+    li.append(del);
+    li.draggable = true;
+    li.ondragstart = (e) => { e.dataTransfer.setData("text/plain", n.id); e.dataTransfer.effectAllowed = "move"; li.classList.add("dragging"); };
+    li.ondragend = () => li.classList.remove("dragging");
+  }
+  if (folderNames.includes(n.folder)) { li.classList.add("in"); dropTarget(li, n.folder); }
+  return li;
 }
 const TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5"/></svg>';
 async function deleteNote(n) {
@@ -518,6 +614,7 @@ $("new").onclick = guard(async () => {
   $("editor").focus();
 });
 $("folder").onclick = guard(() => invoke("open_notes_folder"));
+$("newFolder").onclick = () => { naming = { from: null }; $("search").value = ""; drawNotes(); };
 $("updates").onclick = guard(() => invoke("open_updates"));
 // "1.0.0" reads as "1.0"
 window.__TAURI__.app.getVersion().then((v) => ($("version").textContent = v.replace(/\.0$/, ""))).catch(() => {});

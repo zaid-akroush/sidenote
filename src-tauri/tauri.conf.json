@@ -8,7 +8,7 @@
     "withGlobalTauri": true,
     "macOSPrivateApi": true,
     "windows": [{
-      "label": "main", "title": "Sidenote",
+      "label": "main", "title": "Sidenote", "dragDropEnabled": false,
       "width": 780, "height": 500, "minWidth": 420, "minHeight": 320,
       "alwaysOnTop": true, "visibleOnAllWorkspaces": true, "skipTaskbar": true,
       "decorations": false, "transparent": true, "contentProtected": true
