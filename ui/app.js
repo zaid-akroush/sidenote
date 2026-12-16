@@ -236,9 +236,10 @@ const readScreen = guard(async () => {
     if (found.length) {
       const [model, think] = pick();
       const row = addEntry("asked", "Your screen", found.join("\n"));
-      const refs = [...new Set(await Promise.all(found.map((f) => reference(f))))].join("");
+      const refs = new Set(); // one at a time: each lookup restores the status it found, so parallel ones leave "Checking Wikipedia" behind
+      for (const f of found) refs.add(await reference(f));
       const ask = found.length > 1 ? `Answer each of these questions from the user's screen, one short line each:\n${found.join("\n")}` : found[0];
-      const text = await answer(row, model, [system("You answer the user's questions."), { role: "user", content: ask + refs }], think);
+      const text = await answer(row, model, [system("You answer the user's questions."), { role: "user", content: ask + [...refs].join("") }], think);
       if (text) chat.push({ role: "user", content: ask }, { role: "assistant", content: text });
       return;
     }
