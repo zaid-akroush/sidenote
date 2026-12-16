@@ -20,7 +20,7 @@ Requires macOS 14.6 or later on Apple silicon.
 
 ### One-time setup
 
-1. Install Rust and Xcode, then build the app: `npx @tauri-apps/cli@2 build --bundles app`.
+1. Install Rust and Xcode, then build the app: `npx @tauri-apps/cli@2 build --bundles app`. If you have an Apple Development certificate (`security find-identity -v -p codesigning`), build with `APPLE_SIGNING_IDENTITY="Apple Development"` in front: macOS then remembers the microphone, system audio and screen permissions across rebuilds instead of asking again.
 2. Download the `macos-arm64` build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) (tested: b13171) and unpack it into `local/llama/`.
 3. Build `whisper-server` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (tested: v1.9.6) with `-DBUILD_SHARED_LIBS=OFF -DGGML_METAL_EMBED_LIBRARY=ON`, and copy it to `local/whisper/`.
 4. Download the models into `local/models/`. The [model guide](MODELS.md) says which to pick. For a first run on an 8 GB Mac:
@@ -31,7 +31,7 @@ Requires macOS 14.6 or later on Apple silicon.
 
 Double-click `Sidenote.command`. Allow microphone, system audio and screen recording when macOS asks. The launcher offers every model in `local/models/` (or the *Models folder* in Settings) and loads the one you pick.
 
-An unsigned build can ask for these permissions again after each rebuild.
+A build without a certificate asks for these permissions again after each rebuild.
 
 ## Other models and hosted APIs
 
