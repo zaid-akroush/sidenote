@@ -70,8 +70,8 @@ pub async fn chat(s: &Settings, model: &str, messages: Value, think: bool, mut o
     // llama.cpp, vLLM and similar read this; hosted APIs reject unknown fields.
     if base(s).starts_with("http://") {
         body["chat_template_kwargs"] = json!({ "enable_thinking": think });
-        // Small local models wander and loop: keep them to likely words, penalise repeats, and cap runaway answers.
-        body["temperature"] = json!(0.3);
+        // Small local models wander and loop: take the likeliest words (thinking needs some variety), penalise repeats, cap runaway answers.
+        body["temperature"] = json!(if think { 0.6 } else { 0.0 });
         body["repeat_penalty"] = json!(1.15);
         body["max_tokens"] = json!(if think { 4096 } else { 1024 });
     }

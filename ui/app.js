@@ -110,17 +110,21 @@ const system = (task) => ({
   ].filter(Boolean).join("\n"),
 });
 // ponytail: last 30 lines only, sized for a small local context window.
-const recent = (n = 30) => transcript.filter((t) => !t.echo).slice(-n).map((t) => `${t.who === "me" ? "User" : "Other person"}: ${t.text}`).join("\n");
+const lineOf = (t) => `${t.who === "me" ? "User" : "Other person"}: ${t.text}`;
+const recent = (n = 30, lines = transcript) => lines.filter((t) => !t.echo).slice(-n).map(lineOf).join("\n");
 const depth = () => document.querySelector("[name=depth]:checked").value;
 const pick = () => (depth() === "deep" ? [prefs.deep_model || prefs.fast_model, true] : [prefs.fast_model || prefs.deep_model, false]);
 
 const suggest = guard(async (row) => {
   if (!transcript.length) throw "Nothing has been heard yet. Press Listen first.";
+  const theirs = transcript.findLast((t) => t.who === "them");
+  if (!theirs) throw "The other person has not said anything yet.";
   row ||= addEntry("asked", "You asked for", "An answer to the conversation so far");
   const [model, think] = pick();
+  // Name the exact line to answer: asked to "say what comes next", small models write another question instead.
   await answer(row, model, [
-    system("You help the user during a live conversation. Write what the user could say next, in their voice, answering the latest question or point."),
-    { role: "user", content: `Conversation so far:\n${recent()}` },
+    system("The other person in the conversation just spoke. If they asked a question, answer it directly with the facts, as the user would say it out loud. Otherwise suggest a short reply. Never answer with a question."),
+    { role: "user", content: `Earlier in the conversation:\n${recent(6, transcript.slice(0, transcript.indexOf(theirs)))}\n\nThe other person just said: "${theirs.text}"` },
   ], think);
 });
 
@@ -204,7 +208,8 @@ async function startListening() {
   if (session) throw "Still finishing the last session. Try again in a moment.";
   transcript = [];
   live.clear();
-  session = { note: { id: stamp(), text: "" }, left: 2 };
+  // One "finished" event arrives per source, and the microphone source is off when hear_me is.
+  session = { note: { id: stamp(), text: "" }, left: prefs.hear_me ? 2 : 1 };
   listening = true;
   $("listen").textContent = "Stop listening";
   $("listen").setAttribute("aria-pressed", "true");
@@ -267,6 +272,13 @@ $("screen").onclick = readScreen;
 $("suggest").onclick = () => suggest();
 $("ask").onsubmit = (e) => { e.preventDefault(); ask(); };
 $("question").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } };
+// Drag the window from any empty spot. Controls, scrollbars and text you might copy keep their normal behaviour.
+addEventListener("mousedown", (e) => {
+  const t = e.target;
+  if (e.button !== 0 || e.detail > 1 || e.offsetX >= t.clientWidth || e.offsetY >= t.clientHeight) return;
+  if (t.closest("button, input, textarea, select, label, a, .heard, .answer, #list li")) return;
+  window.__TAURI__.window.getCurrentWindow().startDragging();
+});
 addEventListener("keydown", (e) => { if (e.key === "Escape" && busy) { replyId++; busy = false; invoke("stop_reply"); } });
 listen("shortcut", ({ payload }) => {
   if (["live", "notes", "settings"].includes(payload)) return show(payload);

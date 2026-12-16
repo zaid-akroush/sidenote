@@ -30,6 +30,8 @@ pub struct Settings {
     /// "off", "questions" or "every"
     auto_answer: String,
     local_only: bool,
+    /// Off: only the other person (system audio) is transcribed.
+    hear_me: bool,
     /// Background opacity in percent
     solid: u8,
     hide_from_capture: bool,
@@ -50,6 +52,7 @@ impl Default for Settings {
             context: String::new(),
             auto_answer: "questions".into(),
             local_only: true,
+            hear_me: true,
             solid: 94,
             hide_from_capture: true,
         }
@@ -124,7 +127,8 @@ fn set_listening(handle: AppHandle, app: State<App>, on: bool) {
     }
     let running = Arc::new(AtomicBool::new(true));
     *slot = Some(running.clone());
-    for (who, system) in [("me", false), ("them", true)] {
+    let hear_me = app.settings.lock().unwrap().hear_me;
+    for (who, system) in [("me", false), ("them", true)].into_iter().filter(|(who, _)| hear_me || *who == "them") {
         let (handle, running) = (handle.clone(), running.clone());
         thread::spawn(move || {
             // One worker per source keeps its utterances in order without blocking capture.
