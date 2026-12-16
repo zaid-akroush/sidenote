@@ -700,24 +700,38 @@ async function loadModels() {
   }
 }
 $("load").onclick = loadModels;
-// Settings save themselves: a moment after the last change. A field that is not valid yet waits.
-let saveSoon, keptTimer;
+// Changes wait in the form until Save; the dock shows while there are any.
+let keptTimer;
+const dirty = () => JSON.stringify(readForm()) !== JSON.stringify(prefs);
+const showDock = () => ($("dock").hidden = !dirty());
 const save = guard(async () => {
   if (!form.checkValidity()) return void ($("kept").textContent = "Not saved: check the highlighted field");
   const next = readForm();
-  if (JSON.stringify(next) === JSON.stringify(prefs)) return;
   await invoke("set_settings", { settings: next });
   const moved = next.models_dir !== prefs.models_dir;
   prefs = next;
   drawPicker();
+  showDock();
   $("kept").textContent = moved ? "Saved. Start Sidenote again to load the new folder" : "Saved";
   clearTimeout(keptTimer);
   keptTimer = setTimeout(() => ($("kept").textContent = ""), moved ? 8000 : 2000);
 });
-const saveLater = () => { clearTimeout(saveSoon); saveSoon = setTimeout(save, 500); };
-form.addEventListener("input", saveLater);
-form.addEventListener("change", saveLater);
+form.addEventListener("input", showDock);
+form.addEventListener("change", showDock);
 form.onsubmit = (e) => { e.preventDefault(); save(); };
+// Puts every field back to what is saved, and undoes the live previews with it.
+function fillForm() {
+  for (const [k, v] of Object.entries(prefs)) {
+    const f = form.elements[k];
+    if (f.type === "checkbox") f.checked = v; else f.value = v;
+  }
+  setSolid(prefs.solid);
+  setScale(prefs.text_size);
+  setTheme(prefs.theme);
+  syncLookUp();
+  showDock();
+}
+$("discard").onclick = () => fillForm();
 // Looking facts up needs the internet, so it is greyed out while everything stays on this computer.
 const syncLookUp = () => {
   const blocked = form.elements.local_only.checked;

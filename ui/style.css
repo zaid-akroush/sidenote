@@ -186,6 +186,15 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 #about #kept { color: var(--warm-text); min-height: 18px; margin-bottom: 4px; }
 #about #kept + p { color: var(--soft); font-weight: 500; }
 #prefs .check:has(:disabled) { color: var(--muted); }
+/* Floating save bar, centred over the settings, that rises in when something changed. */
+#dock { position: fixed; bottom: 16px; left: 50%; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--raise); box-shadow: 0 0 0 1px var(--line), 0 12px 32px oklch(0 0 0 / .35); white-space: nowrap; animation: rise .2s var(--ease); }
+#dock span { margin-right: 8px; color: var(--soft); }
+#dock #discard { background: none; }
+#dock #discard:hover { background: var(--hover); }
+#dock [type=submit] { background: var(--text); color: var(--ink); font-weight: 600; }
+#dock [type=submit]:hover { background: var(--primary-hover); }
+@keyframes rise { from { opacity: 0; translate: -50% 8px; } }
+#prefs { padding-bottom: 80px; }
 #about #updates { height: auto; margin-top: 4px; padding: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 2px; font-size: calc(12px * var(--scale)); }
 #about #updates:hover { color: var(--text); }
 #jump button { text-align: left; font-size: calc(15px * var(--scale)); }
