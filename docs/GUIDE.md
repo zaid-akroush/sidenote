@@ -15,7 +15,7 @@ Install and models: [Setup](SETUP.md), [Models](MODELS.md).
 | View | What it is |
 | --- | --- |
 | **Live** | The conversation. What you say is on the left and answers appear beside the line they belong to. |
-| **Notes** | Every saved session. Edit one, ask the model to rewrite it ("list only the action items"), or delete it. *Open folder* shows the plain Markdown files. |
+| **Notes** | Every saved session. Edit one, ask the model to rewrite it ("list only the action items"), or delete it. *New folder* makes a folder; drag notes onto a folder to file them, or onto empty space to take them out. Right-click a folder to rename or delete it (its notes move out, never deleted). *Show files* opens the plain Markdown files. |
 | **Settings** | Servers, answer style, window opacity and privacy options. |
 
 Drag the header to move the window. The close button hides it; Sidenote keeps running in the menu bar (Windows: notification area), where you can also start actions, open a view, or quit.
@@ -43,16 +43,22 @@ You can also type a question in the box at the bottom. Choose **Fast** or **Deep
 
 ## Settings worth knowing
 
-| Setting | Use it to |
-| --- | --- |
-| Transcribe my microphone | Turn off to write down only the other person. Hold to talk still works. |
-| Condense long conversations | On by default. Once a conversation passes 40 lines, older lines are summarised in the background, so the model gets that summary plus the latest 20 lines and never runs out of room. A divider marks where the summary ends. The transcript and saved note stay whole. |
-| Models folder | Offer every model in a folder. Put a model and its `mmproj` file in their own subfolder to read the screen with it. |
-| Background for answers | Say who you are and what the meeting is about, so answers fit. |
-| While listening | Choose between notes only, answering questions, or answering everything. |
-| Window opacity | See through the window. It changes as you drag; Save keeps it. |
-| Keep this window out of screen shares and recordings | Hide Sidenote from screen sharing. |
-| Block connections to anything but this computer | Keep all processing local. |
+Settings has six sections; the list on the left jumps to each one. Changes wait until you press **Save changes** in the bar that appears at the bottom, or **Discard** to put everything back. The bar stays on every page until you choose.
+
+| Section | Setting | What it does |
+| --- | --- | --- |
+| Listening | While listening, Sidenote should | Only take notes, answer questions you are asked, or answer everything the other person says. |
+| Listening | Write down what I say | Off: only the other person is written down. Hold to talk still works. |
+| Listening | Keep long meetings in memory | Past 40 lines, older lines become a short summary the AI keeps, plus the latest 20 word for word. A divider marks where the summary ends. The transcript and note stay whole. |
+| Answers | About you | Who you are and what the meeting is about, given to the AI with every question. |
+| Answers | Look up facts online | Questions about people, places, events and anything current are checked on Wikipedia. Only the question is sent. Off by default, and unavailable while *Keep everything on this computer* is on. |
+| Appearance | Theme, Text size, Window opacity | Light, dark or match the system; larger or smaller text; see through the window. They preview as you change them. |
+| Privacy | Hide this window from screen shares and recordings | Keeps Sidenote out of screen sharing. |
+| Privacy | Keep everything on this computer | Blocks every connection off this computer, including the Wikipedia lookup. |
+| Models | Quick answers, Deep answers, Read screen | Which model does each job. *Models folder* offers every model in a folder; put a model and its `mmproj` file in their own subfolder to read the screen with it. |
+| Advanced | Server addresses and keys | Only for your own AI or transcription servers. |
+
+The bottom of the section list shows the version, who made Sidenote and a *Check for updates* link.
 
 ## Troubleshooting
 
