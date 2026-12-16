@@ -257,7 +257,15 @@ async fn read_screen(window: WebviewWindow) -> Res<String> {
     // macOS places monitors in logical points, Windows in physical pixels.
     let scale = if cfg!(target_os = "macos") { window.scale_factor().map_err(text)? } else { 1.0 };
     let (x, y) = ((pos.x as f64 / scale) as i32, (pos.y as f64 / scale) as i32);
-    tauri::async_runtime::spawn_blocking(move || {
+    // Sidenote's own window would cover what the user asks about, so it steps aside for the shot.
+    let shown = window.is_visible().unwrap_or(false);
+    if shown {
+        let _ = window.hide();
+    }
+    let shot = tauri::async_runtime::spawn_blocking(move || {
+        if shown {
+            std::thread::sleep(std::time::Duration::from_millis(250)); // let the window finish leaving the screen
+        }
         let monitor = xcap::Monitor::from_point(x + 40, y + 40)
             .or_else(|e| xcap::Monitor::all()?.into_iter().next().ok_or(e))
             .map_err(text)?;
@@ -272,7 +280,11 @@ async fn read_screen(window: WebviewWindow) -> Res<String> {
         Ok(format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(jpeg.into_inner())))
     })
     .await
-    .map_err(text)?
+    .map_err(text)?;
+    if shown {
+        let _ = window.show();
+    }
+    shot
 }
 
 fn notes_dir(app: &AppHandle) -> Res<PathBuf> {

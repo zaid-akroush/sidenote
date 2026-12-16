@@ -168,7 +168,7 @@ console.assert(factual("whos the ceo of anthropic") && factual("whats the capita
 const unchecked = (text) => /as of my training data/i.test(text);
 console.assert(unchecked("Joe Biden (as of my training data).") && !unchecked("Donald Trump, since January 2025."), "unchecked");
 // Without a lookup, a factual question gets a nudge to admit doubt: the small model invents names ("Claude Hauser").
-const FROM_MEMORY = "\n\n(No lookup: answer from memory. If you are not sure of a name, number or date, say you are not sure rather than guess.)";
+const FROM_MEMORY = "\n\n(No lookup: answer from memory, which may be out of date. If you are not sure of a name, number or date, say so rather than guess. Mark anything that changes over time, like who holds an office, with (as of my training data).)";
 async function reference(q) {
   if (!factual(q)) return "";
   if (!prefs.look_up || prefs.local_only) return FROM_MEMORY;
@@ -226,10 +226,12 @@ const readScreen = guard(async () => {
   // Asked nothing: copy the questions off the screen first, then answer them like typed ones (with lookup).
   // Small vision models describe a page of questions ("no answers are provided") instead of answering it.
   if (!q) {
+    const was = $("status").textContent;
+    $("status").textContent = "Reading the screen";
     const copied = await invoke("condense", { model: prefs.vision_model, messages: [
       { role: "system", content: "You copy text from screenshots exactly." },
       { role: "user", content: [{ type: "image_url", image_url: { url } }, { type: "text", text: "Write out every question or task shown on this screen, one per line, exactly as written. Leave out the Sidenote window. If there are none, write NONE." }] },
-    ] });
+    ] }).finally(() => { if ($("status").textContent === "Reading the screen") $("status").textContent = was; });
     const found = copied.split("\n").map((l) => l.replace(/^[-*\d.)\s]+/, "").trim()).filter(looksLikeQuestion).slice(0, 8);
     if (found.length) {
       const [model, think] = pick();

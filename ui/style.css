@@ -94,6 +94,8 @@ main { flex: 1; min-height: 0; display: flex; background: var(--ground); }
 /* Each answer sits level with the line it answers. */
 .entry { align-items: center; }
 .heard { align-self: center; color: var(--soft); overflow-wrap: anywhere; }
+/* Read screen lists the questions it found one per line. */
+.heard.asked { white-space: pre-line; }
 /* Questions get a small tag, so they stand apart from plain statements. */
 /* Marks where the AI's memory switches from a summary to word-for-word lines. */
 .memory { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: calc(12px * var(--scale)); color: var(--muted); }
