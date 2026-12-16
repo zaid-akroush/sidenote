@@ -519,7 +519,8 @@ $("new").onclick = guard(async () => {
 });
 $("folder").onclick = guard(() => invoke("open_notes_folder"));
 $("updates").onclick = guard(() => invoke("open_updates"));
-window.__TAURI__.app.getVersion().then((v) => ($("version").textContent = v)).catch(() => {});
+// "1.0.0" reads as "1.0"
+window.__TAURI__.app.getVersion().then((v) => ($("version").textContent = v.replace(/\.0$/, ""))).catch(() => {});
 $("delete").onclick = guard(async () => {
   if ($("delete").textContent !== "Confirm delete") return void ($("delete").textContent = "Confirm delete");
   await deleteNote(open);
