@@ -235,7 +235,13 @@ const ask = guard(async () => {
   if (text) chat.push({ role: "user", content: q }, { role: "assistant", content: text });
 });
 
+let reading = false; // one screen read at a time: a second press mid-read would mix up the status and answers
 const readScreen = guard(async () => {
+  if (reading) return;
+  reading = true;
+  try { await readScreenOnce(); } finally { reading = false; }
+});
+async function readScreenOnce() {
   if (!prefs.vision_model) throw "Choose a screen reading model in Settings first.";
   const q = $("question").value.trim();
   const url = await invoke("read_screen");
@@ -249,13 +255,13 @@ const readScreen = guard(async () => {
       { role: "system", content: "You copy text from screenshots exactly." },
       { role: "user", content: [{ type: "image_url", image_url: { url } }, { type: "text", text: "Write out every question or task shown on this screen, one per line, exactly as written. Leave out the Sidenote window. If there are none, write NONE." }] },
     ] }).finally(() => { if ($("status").textContent === "Reading the screen") $("status").textContent = was; });
-    const found = copied.split("\n").map((l) => l.replace(/^[-*\d.)\s]+/, "").trim()).filter(looksLikeQuestion).slice(0, 8);
+    const found = copied.split("\n").map((l) => l.replace(/^[-*\d.)\s]+/, "").trim()).filter(isTask).slice(0, 8);
     if (found.length) {
       const [model, think] = pick();
       const row = addEntry("asked", "Your screen", found.join("\n"));
       const refs = new Set(); // one at a time: each lookup restores the status it found, so parallel ones leave "Checking Wikipedia" behind
       for (const f of found) refs.add(await reference(f));
-      const ask = found.length > 1 ? `Answer each of these questions from the user's screen, one short line each:\n${found.join("\n")}` : found[0];
+      const ask = found.length > 1 ? `Answer each of these questions and tasks from the user's screen, briefly, in order. Put code in \`\`\` fences:\n${found.join("\n")}` : found[0];
       const text = await answer(row, model, [system("You answer the user's questions."), { role: "user", content: ask + [...refs].join("") }], think);
       if (text) chat.push({ role: "user", content: ask }, { role: "assistant", content: text });
       return;
@@ -269,7 +275,7 @@ const readScreen = guard(async () => {
     { role: "user", content: [{ type: "image_url", image_url: { url } }, { type: "text", text: transcript.length ? `About this screenshot: ${prompt} Answer about the screenshot only; the conversation below is background.\n\nConversation so far:\n${recent(12)}` : prompt }] },
   ], depth() === "deep");
   if (text) chat.push({ role: "user", content: `(about a screenshot) ${prompt}` }, { role: "assistant", content: text });
-});
+}
 
 // A question mark wins. Without one (Whisper often ends questions with a period), a question word
 // or a leading auxiliary verb counts: "is it ready", "does that work", "tell me about".
@@ -280,6 +286,10 @@ for (const [t, q] of [["Can we ship by Friday?", true], ["Is it ready.", true], 
   ["We shipped it last week.", false], ["Okay, give me another question.", false], ["Thanks for joining.", false]]) {
   console.assert(looksLikeQuestion(t) === q, "looksLikeQuestion", t);
 }
+
+// On screen, tasks count too ("Write a function that ..."). Not in speech, where "give me a minute" is no question.
+const isTask = (t) => looksLikeQuestion(t) || /^(write|implement|create|build|design|find|calculate|compute|solve|list|name|define|compare|explain|describe|give)\b/i.test(t);
+console.assert(isTask("Write a function that checks whether a string is a palindrome.") && !isTask("Please answer each question briefly."), "isTask");
 
 // Everything heard is kept in the note. Likely echoes are labelled, because a guess must not delete speech.
 const written = () => transcript.map((t) => `${t.who === "them" ? "Them" : t.echo ? "You (maybe speaker echo)" : "You"}: ${t.text}`).join("\n\n");
