@@ -679,6 +679,11 @@ function fillModels(ids) {
   drawPicker();
 }
 const setSolid = (v) => document.documentElement.style.setProperty("--solid", v + "%");
+// "system" follows the OS and keeps following it while Sidenote is open.
+const lightOS = matchMedia("(prefers-color-scheme: light)");
+const setTheme = (v) => (document.documentElement.dataset.theme = v === "light" || (v !== "dark" && lightOS.matches) ? "light" : "dark");
+lightOS.onchange = () => setTheme(form.elements.theme.value);
+form.elements.theme.onchange = (e) => setTheme(e.target.value);
 const setScale = (v) => document.documentElement.style.setProperty("--scale", (v || 100) / 100);
 form.elements.text_size.oninput = (e) => setScale(e.target.value);
 form.elements.solid.oninput = (e) => setSolid(e.target.value);
@@ -695,16 +700,33 @@ async function loadModels() {
   }
 }
 $("load").onclick = loadModels;
-form.onsubmit = guard(async (e) => {
-  e.preventDefault();
+// Settings save themselves: a moment after the last change. A field that is not valid yet waits.
+let saveSoon, keptTimer;
+const save = guard(async () => {
+  if (!form.checkValidity()) return void ($("kept").textContent = "Not saved: check the highlighted field");
   const next = readForm();
+  if (JSON.stringify(next) === JSON.stringify(prefs)) return;
   await invoke("set_settings", { settings: next });
   const moved = next.models_dir !== prefs.models_dir;
   prefs = next;
   drawPicker();
-  $("kept").textContent = moved ? "Saved. Quit and start Sidenote again to load the new folder" : "Saved";
-  setTimeout(() => ($("kept").textContent = ""), 3000);
+  $("kept").textContent = moved ? "Saved. Start Sidenote again to load the new folder" : "Saved";
+  clearTimeout(keptTimer);
+  keptTimer = setTimeout(() => ($("kept").textContent = ""), moved ? 8000 : 2000);
 });
+const saveLater = () => { clearTimeout(saveSoon); saveSoon = setTimeout(save, 500); };
+form.addEventListener("input", saveLater);
+form.addEventListener("change", saveLater);
+form.onsubmit = (e) => { e.preventDefault(); save(); };
+// Looking facts up needs the internet, so it is greyed out while everything stays on this computer.
+const syncLookUp = () => {
+  const blocked = form.elements.local_only.checked;
+  form.elements.look_up.disabled = blocked;
+  $("lookHint").textContent = blocked
+    ? "Turn off \"Keep everything on this computer\" in Privacy to use this."
+    : "Questions about people, places, events and anything current are checked on Wikipedia, so answers are up to date. Only the question is sent.";
+};
+form.elements.local_only.addEventListener("change", syncLookUp);
 
 guard(async () => {
   const mac = navigator.userAgent.includes("Mac");
@@ -720,6 +742,8 @@ guard(async () => {
   const ids = await loadModels();
   setSolid(prefs.solid);
   setScale(prefs.text_size);
+  setTheme(prefs.theme);
+  syncLookUp();
   // First run, or the server now has a different model: use what it offers.
   const stale = ids.length ? MODELS.filter((k) => !ids.includes(prefs[k])) : [];
   if (stale.length) {

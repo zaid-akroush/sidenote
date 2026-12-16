@@ -34,6 +34,10 @@ pub struct Settings {
     hear_me: bool,
     condense: bool,
     look_up: bool,
+    /// Text size in percent of the default.
+    text_size: u32,
+    /// "system", "light" or "dark".
+    theme: String,
     /// Background opacity in percent
     solid: u8,
     hide_from_capture: bool,
@@ -57,6 +61,8 @@ impl Default for Settings {
             hear_me: true,
             condense: true,
             look_up: false,
+            text_size: 100,
+            theme: "system".into(),
             solid: 94,
             hide_from_capture: true,
         }

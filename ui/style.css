@@ -8,9 +8,22 @@
   --line: oklch(0.95 0.01 160 / 0.09);
   --text: oklch(0.95 0.006 120); --soft: oklch(0.76 0.01 160); --muted: oklch(0.62 0.01 160);
   --warm: oklch(0.82 0.105 58); --warm-ink: oklch(0.24 0.04 50); --bad: oklch(0.78 0.1 25);
+  --warm-text: var(--warm); --bad-bg: oklch(0.3 0.06 25); --primary-hover: oklch(0.88 0.008 120);
+  --tint: oklch(1 0 0 / 0.03); --tint-strong: oklch(1 0 0 / 0.08); --line-hover: oklch(0.95 0.01 160 / 0.16);
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: dark; accent-color: var(--warm); caret-color: var(--warm);
   font: 400 calc(14px * var(--scale))/1.5 Hanken, sans-serif; scrollbar-color: var(--raise) transparent; scrollbar-width: thin;
+}
+/* Light mode: the same ramp turned over, set by Settings (or the system) through data-theme.
+   Peach used as text gets darker, so it stays readable on white. */
+:root[data-theme=light] {
+  --ground: oklch(0.985 0.003 120 / var(--solid)); --deep: oklch(0.955 0.004 140 / var(--solid)); --ink: oklch(0.985 0.003 120);
+  --raise: oklch(0.915 0.006 150 / calc(var(--solid) + 6%)); --hover: oklch(0.88 0.008 150 / calc(var(--solid) + 6%));
+  --line: oklch(0.25 0.01 160 / 0.12); --line-hover: oklch(0.25 0.01 160 / 0.25);
+  --text: oklch(0.22 0.008 160); --soft: oklch(0.42 0.01 160); --muted: oklch(0.52 0.01 160);
+  --warm: oklch(0.8 0.115 58); --warm-text: oklch(0.52 0.13 50); --bad: oklch(0.5 0.17 25); --bad-bg: oklch(0.94 0.04 25);
+  --primary-hover: oklch(0.34 0.008 160); --tint: oklch(0 0 0 / 0.025); --tint-strong: oklch(0 0 0 / 0.06);
+  color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -37,10 +50,10 @@ button:active { transform: scale(.97); }
 button:disabled { opacity: .45; cursor: default; transform: none; }
 input:not([type=checkbox], [type=radio], [type=range]), select, textarea { width: 100%; height: 32px; background: var(--deep); border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; transition: border-color .15s var(--ease); }
 textarea { height: auto; padding: 8px 12px; }
-input:not([type=checkbox], [type=radio], [type=range]):hover, select:hover, textarea:hover { border-color: oklch(0.95 0.01 160 / 0.16); }
+input:not([type=checkbox], [type=radio], [type=range]):hover, select:hover, textarea:hover { border-color: var(--line-hover); }
 ::placeholder { color: var(--muted); opacity: 1; }
 #send, #prefs [type=submit], #listen { background: var(--text); color: var(--ink); font-weight: 600; }
-#send:hover, #prefs [type=submit]:hover, #listen:hover { background: oklch(0.88 0.008 120); }
+#send:hover, #prefs [type=submit]:hover, #listen:hover { background: var(--primary-hover); }
 #listen[aria-pressed=true] { background: var(--warm); color: var(--warm-ink); }
 
 header { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px 0 16px; background: var(--deep); border-bottom: 1px solid var(--line); cursor: grab; user-select: none; }
@@ -60,15 +73,15 @@ header:has(#listen[aria-pressed=true]) #status::before { background: var(--warm)
 #caption { display: flex; align-self: stretch; margin-left: 8px; }
 #caption button { width: 46px; height: 100%; padding: 0; border-radius: 0; background: none; display: grid; place-items: center; transition: background-color .1s linear; }
 #caption button:active { transform: none; }
-#caption button:hover { background: oklch(1 0 0 / 0.08); }
-#caption button:hover:active { background: oklch(1 0 0 / 0.05); }
+#caption button:hover { background: var(--tint-strong); }
+#caption button:hover:active { background: var(--tint); }
 #caption #quit:hover { background: #c42b1c; }
 #caption #quit:hover:active { background: #c94f4f; }
 #caption svg { width: 10px; height: 10px; fill: none; stroke: var(--text); stroke-width: 1; shape-rendering: crispEdges; }
 #caption #quit svg { shape-rendering: geometricPrecision; }
 #maximize .restore, #maximize.restored .max { display: none; }
 #maximize.restored .restore { display: inline; }
-#problem { padding: 8px 16px; background: oklch(0.3 0.06 25); color: var(--bad); font-weight: 500; overflow-wrap: anywhere; }
+#problem { padding: 8px 16px; background: var(--bad-bg); color: var(--bad); font-weight: 500; overflow-wrap: anywhere; }
 
 main { flex: 1; min-height: 0; display: flex; background: var(--ground); }
 #live { flex-direction: column; }
@@ -84,10 +97,10 @@ main { flex: 1; min-height: 0; display: flex; background: var(--ground); }
 /* Questions get a small tag, so they stand apart from plain statements. */
 /* Marks where the AI's memory switches from a summary to word-for-word lines. */
 .memory { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: calc(12px * var(--scale)); color: var(--muted); }
-.memory::before, .memory::after { content: ""; flex: 1; border-top: 1px solid oklch(1 0 0 / 0.08); }
-.heard.question::after { content: "Question"; display: inline-block; vertical-align: 1px; margin-left: 8px; padding: 0 6px; border-radius: 4px; font-size: calc(11px * var(--scale)); line-height: calc(18px * var(--scale)); font-weight: 500; color: var(--warm); box-shadow: inset 0 0 0 1px oklch(0.82 0.105 58 / 0.4); }
+.memory::before, .memory::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.heard.question::after { content: "Question"; display: inline-block; vertical-align: 1px; margin-left: 8px; padding: 0 6px; border-radius: 4px; font-size: calc(11px * var(--scale)); line-height: calc(18px * var(--scale)); font-weight: 500; color: var(--warm-text); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warm-text) 45%, transparent); }
 .heard b { display: block; font-size: calc(12px * var(--scale)); font-weight: 500; color: var(--muted); margin-bottom: 2px; }
-.heard.them b { color: var(--warm); }
+.heard.them b { color: var(--warm-text); }
 .heard.them { color: var(--text); }
 .heard.asked { justify-self: start; color: var(--text); background: var(--raise); padding: 8px 12px; border-radius: 12px 12px 12px 4px; }
 .heard.asked b { color: var(--muted); }
@@ -160,7 +173,7 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 #list .del svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 #list li:is(:hover, :focus-within) .del, #list .del.sure { opacity: 1; }
 #list .del:hover { color: var(--bad); background: var(--hover); }
-#list .del.sure { width: auto; padding: 0 8px; color: var(--bad); background: oklch(0.3 0.06 25); font-size: calc(13px * var(--scale)); }
+#list .del.sure { width: auto; padding: 0 8px; color: var(--bad); background: var(--bad-bg); font-size: calc(13px * var(--scale)); }
 #notes section { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
 #revise input { flex: 1; }
 #editor { flex: 1; resize: none; border-color: transparent; background: none; line-height: 1.6; padding: 8px; }
@@ -170,7 +183,9 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 #jump { position: sticky; top: 0; align-self: start; flex: none; width: 176px; height: 100%; display: flex; flex-direction: column; gap: 2px; padding: 16px 0 16px 16px; }
 /* Who made it, the version and where updates live, pinned under the section list. */
 #about { margin-top: auto; padding: 0 12px; font-size: calc(12px * var(--scale)); line-height: calc(18px * var(--scale)); color: var(--muted); }
-#about p:first-child { color: var(--soft); font-weight: 500; }
+#about #kept { color: var(--warm-text); min-height: 18px; margin-bottom: 4px; }
+#about #kept + p { color: var(--soft); font-weight: 500; }
+#prefs .check:has(:disabled) { color: var(--muted); }
 #about #updates { height: auto; margin-top: 4px; padding: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 2px; font-size: calc(12px * var(--scale)); }
 #about #updates:hover { color: var(--text); }
 #jump button { text-align: left; font-size: calc(15px * var(--scale)); }
@@ -182,7 +197,7 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 }
 #prefs { width: 100%; max-width: 560px; padding: 16px 16px 32px; align-self: start; display: grid; gap: 16px; align-content: start; }
 /* Each section is its own panel, so where one ends and the next begins is plain at a glance. */
-#prefs section { scroll-margin-top: 16px; display: grid; gap: 12px; padding: 20px; border-radius: 12px; background: oklch(1 0 0 / 0.03); box-shadow: inset 0 0 0 1px var(--line); }
+#prefs section { scroll-margin-top: 16px; display: grid; gap: 12px; padding: 20px; border-radius: 12px; background: var(--tint); box-shadow: inset 0 0 0 1px var(--line); }
 #prefs h2 { font-size: calc(20px * var(--scale)); line-height: calc(28px * var(--scale)); font-weight: 600; }
 #prefs label { display: grid; gap: 4px; font-weight: 500; }
 #prefs label :is(input, select, textarea, small) { font-weight: 400; }
