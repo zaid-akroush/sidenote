@@ -28,6 +28,7 @@ function show(view) {
     b.toggleAttribute("aria-current", b.dataset.view === view);
   }
   if (view === "notes") loadNotes();
+  if (view === "settings") markSection();
 }
 document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
 async function quit() {
@@ -482,6 +483,22 @@ $("delete").onclick = guard(async () => {
 });
 
 // ---- settings ----
+// A side list that jumps to each settings section and marks the one in view.
+const heads = [...document.querySelectorAll("#prefs h2")];
+for (const h of heads) {
+  const b = el("button", "", h.textContent);
+  b.type = "button";
+  b.onclick = () => h.scrollIntoView({ behavior: "smooth", block: "start" });
+  $("jump").append(b);
+}
+function markSection() {
+  const box = $("settings"), top = box.getBoundingClientRect().top + 40;
+  const atEnd = box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+  const i = atEnd ? heads.length - 1 : Math.max(0, heads.findLastIndex((h) => h.getBoundingClientRect().top <= top));
+  [...$("jump").children].forEach((b, j) => b.toggleAttribute("aria-current", j === i));
+}
+$("settings").addEventListener("scroll", markSection, { passive: true });
+markSection();
 
 const readForm = () => Object.fromEntries(Object.keys(prefs).map((k) => {
   const f = form.elements[k];

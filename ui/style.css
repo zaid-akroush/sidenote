@@ -140,6 +140,13 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 #editor:hover { border-color: transparent; }
 
 #settings { overflow-y: auto; }
+#jump { position: sticky; top: 0; align-self: start; flex: none; width: 176px; display: grid; gap: 2px; padding: 16px 0 16px 16px; }
+#jump button { text-align: left; }
+@media (max-width: 620px) {
+  #settings { flex-direction: column; }
+  #jump { display: flex; width: auto; overflow-x: auto; padding: 8px 16px; background: var(--ground); border-bottom: 1px solid var(--line); z-index: 1; }
+  #prefs h2 { scroll-margin-top: 56px; }
+}
 #prefs { width: 100%; max-width: 560px; padding: 16px; display: grid; gap: 12px; align-content: start; }
 #prefs h2 { font-size: 16px; line-height: 24px; font-weight: 600; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 #prefs h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
