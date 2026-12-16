@@ -450,7 +450,7 @@ function folderRow(f, count, shown) {
     ] });
     await menu.popup();
   });
-  dropTarget(li, f);
+  li.dataset.folder = f;
   return li;
 }
 // Inline name box for a new folder or a rename: Enter or leaving the box saves, Escape cancels.
@@ -482,30 +482,55 @@ function nameRow(from) {
   return li;
 }
 // Notes drag onto a folder, or onto a note in it; anywhere else in the list takes them out of folders.
-function dropTarget(node, folder) {
-  node.ondragover = (e) => {
-    if (!e.dataTransfer.types.includes("text/plain")) return;
-    e.preventDefault();
-    e.stopPropagation();
-    e.dataTransfer.dropEffect = "move";
-    for (const o of [$("list"), ...$("list").querySelectorAll(".over")]) if (o !== node) o.classList.remove("over");
-    node.classList.add("over");
+// Done with pointer events, not HTML drag and drop, which WebKit will not start from a button.
+const folderAt = (x, y) => {
+  const t = document.elementFromPoint(x, y);
+  if (!t?.closest("#list")) return null;
+  const li = t.closest("li");
+  return li?.dataset.folder ?? "";
+};
+function dragNote(li, n) {
+  li.onpointerdown = (e) => {
+    if (e.button !== 0 || e.target.closest(".del")) return;
+    const [x0, y0] = [e.clientX, e.clientY];
+    let ghost = null;
+    const move = (e) => {
+      if (!ghost && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+      if (!ghost) {
+        ghost = el("div", "ghost", li.querySelector(".title").textContent);
+        document.body.append(ghost);
+        li.classList.add("dragging");
+      }
+      ghost.style.translate = `${e.clientX + 12}px ${e.clientY + 8}px`;
+      const f = folderAt(e.clientX, e.clientY);
+      $("list").classList.toggle("over", f === "" && n.folder !== "");
+      for (const r of $("list").querySelectorAll("li.folder")) r.classList.toggle("over", r.dataset.folder === f && f !== n.folder);
+    };
+    const up = guard(async (e) => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      if (!ghost) return;
+      ghost.remove();
+      li.classList.remove("dragging");
+      $("list").classList.remove("over");
+      $("list").querySelectorAll(".over").forEach((o) => o.classList.remove("over"));
+      // The click that ends a drag must not also open the note.
+      // It arrives right after pointerup if at all, so the guard expires on the next tick.
+      const eat = (c) => c.stopPropagation();
+      addEventListener("click", eat, { capture: true, once: true });
+      setTimeout(() => removeEventListener("click", eat, { capture: true }));
+      const folder = folderAt(e.clientX, e.clientY);
+      if (folder === null || folder === n.folder) return;
+      await flushNote();
+      await invoke("move_note", { id: n.id, folder });
+      n.folder = folder;
+      if (folder) { closed.delete(folder); keepClosed(); }
+      drawNotes();
+    });
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
   };
-  node.ondragleave = (e) => { if (!node.contains(e.relatedTarget)) node.classList.remove("over"); };
-  node.ondrop = guard(async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    node.classList.remove("over");
-    const n = notes.find((x) => x.id === e.dataTransfer.getData("text/plain"));
-    if (!n || n.folder === folder) return;
-    await flushNote();
-    await invoke("move_note", { id: n.id, folder });
-    n.folder = folder;
-    if (folder) { closed.delete(folder); keepClosed(); }
-    drawNotes();
-  });
 }
-dropTarget($("list"), "");
 function noteRow(n) {
   const b = el("button");
   // In its own block so a long title ends in an ellipsis; buttons ignore text-overflow.
@@ -528,11 +553,9 @@ function noteRow(n) {
       await menu.popup();
     });
     li.append(del);
-    li.draggable = true;
-    li.ondragstart = (e) => { e.dataTransfer.setData("text/plain", n.id); e.dataTransfer.effectAllowed = "move"; li.classList.add("dragging"); };
-    li.ondragend = () => li.classList.remove("dragging");
+    dragNote(li, n);
   }
-  if (folderNames.includes(n.folder)) { li.classList.add("in"); dropTarget(li, n.folder); }
+  if (folderNames.includes(n.folder)) { li.classList.add("in"); li.dataset.folder = n.folder; }
   return li;
 }
 const TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5"/></svg>';
