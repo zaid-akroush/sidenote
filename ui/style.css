@@ -34,10 +34,11 @@ input:not([type=checkbox], [type=radio], [type=range]):hover, select:hover, text
 #listen[aria-pressed=true] { background: var(--warm); color: var(--warm-ink); }
 
 header { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px 0 16px; background: var(--deep); border-bottom: 1px solid var(--line); cursor: grab; user-select: none; }
-.mark { width: 24px; height: 18px; flex: none; margin-right: 8px; }
-.mark .lines { fill: none; stroke: var(--soft); stroke-width: 22; stroke-linecap: round; }
-.mark .bubble { fill: var(--warm); }
-.mark .ink { fill: none; stroke: var(--deep); stroke-width: 12; stroke-linecap: round; }
+.mark { width: 22px; height: 21px; flex: none; margin-right: 8px; }
+.mark .page { fill: none; stroke: var(--soft); stroke-width: 14; }
+.mark .lines { fill: none; stroke: var(--soft); stroke-width: 12; stroke-linecap: round; }
+.mark .tab { fill: var(--warm); }
+.mark .ink { fill: none; stroke: var(--deep); stroke-width: 10; stroke-linecap: round; }
 nav { display: flex; gap: 4px; }
 nav button { background: none; color: var(--soft); }
 nav button:hover { background: var(--raise); color: var(--text); }
