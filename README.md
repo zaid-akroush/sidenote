@@ -5,6 +5,8 @@
 
 A private meeting assistant that runs on your own computer. It listens to a conversation, answers questions, reads your screen and keeps notes, using local models. Built with Rust and Tauri.
 
+<img src=".github/screenshots/live.png" alt="Sidenote's Live view during a meeting: what the other person says on the left, a suggested answer beside each question on the right" width="720">
+
 ## What it does
 
 - **Listens** to your microphone and the other person's audio, and writes a live transcript.
@@ -12,6 +14,10 @@ A private meeting assistant that runs on your own computer. It listens to a conv
 - **Reads your screen** and answers about what is on it.
 - **Keeps notes** as plain Markdown files, with a summary added when you stop.
 - **Stays local.** By default it only connects to your own machine.
+
+| Notes | Settings |
+| --- | --- |
+| <img src=".github/screenshots/notes.png" alt="Notes view: a saved meeting note with a summary at the top and the transcript below" width="360"> | <img src=".github/screenshots/settings.png" alt="Settings view: background for answers, what to do while listening, opacity and privacy options" width="360"> |
 
 ## Quick start
 

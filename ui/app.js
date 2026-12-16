@@ -329,7 +329,9 @@ function drawNotes() {
   const q = $("search").value.toLowerCase();
   const found = notes.filter((n) => n.text.toLowerCase().includes(q));
   $("list").replaceChildren(...found.map((n) => {
-    const b = el("button", "", n.text.split("\n")[0].replace(/^#+\s*/, "") || "Untitled");
+    const b = el("button");
+    // In its own block so a long title ends in an ellipsis; buttons ignore text-overflow.
+    b.append(el("span", "title", n.text.split("\n")[0].replace(/^#+\s*/, "") || "Untitled"));
     b.append(el("small", "", n.id.replace(/^(\d{4}-\d\d-\d\d)-(\d\d)(\d\d)\d\d$/, "$1 $2:$3")));
     b.toggleAttribute("aria-current", n === open);
     b.onclick = guard(async () => { await flushNote(); openNote(n); });
