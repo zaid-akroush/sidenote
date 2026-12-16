@@ -2,6 +2,7 @@
 use crate::Settings;
 use futures_util::StreamExt;
 use serde_json::{json, Value};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 fn is_local(url: &reqwest::Url) -> bool {
@@ -12,14 +13,19 @@ fn is_local(url: &reqwest::Url) -> bool {
 /// Every network call goes through here, so this is where `local_only` is enforced.
 fn request(s: &Settings, method: reqwest::Method, url: &str, key: &str) -> Result<reqwest::RequestBuilder, String> {
     let url = reqwest::Url::parse(url).map_err(|e| format!("Invalid server address in Settings: {e}"))?;
-    let mut client = reqwest::Client::builder();
-    if s.local_only {
-        if !is_local(&url) {
-            return Err(format!("Blocked a connection to {}. Settings only allows servers on this computer.", url.host_str().unwrap_or("?")));
-        }
-        client = client.no_proxy().redirect(reqwest::redirect::Policy::none());
+    if s.local_only && !is_local(&url) {
+        return Err(format!("Blocked a connection to {}. Settings only allows servers on this computer.", url.host_str().unwrap_or("?")));
     }
-    let r = client.build().map_err(|e| e.to_string())?.request(method, url);
+    // One client per mode, built once: a new client per call redid the TLS setup and dropped
+    // the open connection, for every utterance and every reply.
+    static LOCAL: OnceLock<reqwest::Client> = OnceLock::new();
+    static ANY: OnceLock<reqwest::Client> = OnceLock::new();
+    let client = if s.local_only {
+        LOCAL.get_or_init(|| reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).build().expect("HTTP client"))
+    } else {
+        ANY.get_or_init(reqwest::Client::new)
+    };
+    let r = client.request(method, url);
     Ok(if key.is_empty() { r } else { r.bearer_auth(key) })
 }
 

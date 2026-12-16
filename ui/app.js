@@ -89,18 +89,23 @@ async function answer(row, model, messages, think) {
   const page = $("page");
   page.scrollTop = page.scrollHeight;
   let text = "";
-  const onText = new Channel();
-  onText.onmessage = (t) => {
+  let frame = 0;
+  const draw = () => {
+    frame = 0;
     const atEnd = page.scrollHeight - page.scrollTop - page.clientHeight < 80;
-    text += t;
     box.classList.remove("waiting");
     render(box, text.trimStart());
     if (atEnd) page.scrollTop = page.scrollHeight;
   };
+  const onText = new Channel();
+  // Tokens arrive faster than the screen redraws, so redraw the whole answer once per frame, not per token.
+  onText.onmessage = (t) => { text += t; frame ||= requestAnimationFrame(draw); };
   try {
     await invoke("ask", { model, messages, think, onText });
+    if (frame) { cancelAnimationFrame(frame); draw(); }
     if (!text) box.textContent = id === replyId ? "The model sent no answer." : "Replaced by a newer question.";
   } catch (e) {
+    cancelAnimationFrame(frame);
     box.classList.replace("waiting", "failed") || box.classList.add("failed");
     box.textContent = text ? `${text}\n\n${e}` : String(e);
   } finally {
@@ -784,11 +789,17 @@ guard(async () => {
     if (f.type === "checkbox") f.checked = v; else if (!MODELS.includes(k)) f.value = v;
   }
   fillModels([]);
-  const ids = await loadModels();
+  // Look first: the model list can take seconds, and the window should not show the wrong theme meanwhile.
   setSolid(prefs.solid);
   setScale(prefs.text_size);
   setTheme(prefs.theme);
   syncLookUp();
+  // Sidenote may have just started the model server itself, so give it up to 30 seconds to answer.
+  let ids = await loadModels();
+  for (let i = 0; !ids.length && i < 15; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    ids = await loadModels();
+  }
   // First run, or the server now has a different model: use what it offers.
   const stale = ids.length ? MODELS.filter((k) => !ids.includes(prefs[k])) : [];
   if (stale.length) {

@@ -5,7 +5,7 @@
 
 A private meeting assistant that runs on your own computer. It listens to a conversation, answers questions, reads your screen and keeps notes, using local models. Built with Rust and Tauri.
 
-<img src=".github/screenshots/live.png" alt="Sidenote's Live view during a meeting: what the other person says on the left, a suggested answer beside each question on the right" width="720">
+<picture><source media="(prefers-color-scheme: light)" srcset=".github/screenshots/live-light.png"><img src=".github/screenshots/live-dark.png" alt="Sidenote's Live view during a meeting: what the other person says on the left, a suggested answer beside each question on the right" width="720"></picture>
 
 ## What it does
 
@@ -20,7 +20,15 @@ A private meeting assistant that runs on your own computer. It listens to a conv
 
 | Notes | Settings |
 | --- | --- |
-| <img src=".github/screenshots/notes.png" alt="Notes view: notes sorted into a folder, and an open note with a summary at the top and the transcript below" width="360"> | <img src=".github/screenshots/settings.png" alt="Settings view: a list of sections on the left (Listening, Answers, Appearance, Privacy, Models, Advanced) and the Listening options" width="360"> |
+| <picture><source media="(prefers-color-scheme: light)" srcset=".github/screenshots/notes-light.png"><img src=".github/screenshots/notes-dark.png" alt="Notes view: notes sorted into a folder, and an open note with a summary at the top and the transcript below" width="360"></picture> | <picture><source media="(prefers-color-scheme: light)" srcset=".github/screenshots/settings-light.png"><img src=".github/screenshots/settings-dark.png" alt="Settings view: a list of sections on the left (Listening, Answers, Appearance, Privacy, Models, Advanced) and the Listening options" width="360"></picture> |
+
+### Light and dark
+
+Sidenote follows your system theme, or set it in Settings.
+
+| Dark | Light |
+| --- | --- |
+| <img src=".github/screenshots/live-dark.png" alt="Live view in dark mode" width="360"> | <img src=".github/screenshots/live-light.png" alt="Live view in light mode" width="360"> |
 
 ## Quick start
 
