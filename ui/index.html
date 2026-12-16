@@ -15,7 +15,12 @@
   </nav>
   <p id="status" role="status" data-tauri-drag-region></p>
   <button id="listen" aria-pressed="false">Listen</button>
-  <button id="quit" aria-label="Hide Sidenote" title="Hide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  <!-- Windows only: the window has no system frame, so it draws its own caption buttons. macOS uses its native ones. -->
+  <div id="caption">
+    <button id="minimize" aria-label="Minimise" title="Minimise"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
+    <button id="maximize" aria-label="Maximise" title="Maximise"><svg viewBox="0 0 10 10" aria-hidden="true"><path class="max" d="M.5.5h9v9h-9z"/><path class="restore" d="M.5 2.5h7v7h-7zM2.5 2.5v-2h7v7h-2"/></svg></button>
+    <button id="quit" aria-label="Hide Sidenote" title="Close (Sidenote keeps running in the tray)"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5l9 9M9.5.5l-9 9"/></svg></button>
+  </div>
 </header>
 
 <p id="problem" role="alert" hidden></p>
@@ -87,6 +92,8 @@
     <h2>Answers</h2>
     <small class="lead">Which models answer, and what they should know about you.</small>
     <label>Background for answers<textarea name="context" rows="4" placeholder="Who you are, what the meeting is about, terms to know"></textarea></label>
+    <label class="check"><input name="look_up" type="checkbox"> Look up facts online</label>
+    <small>Questions about people, places, events and anything current are checked against Wikipedia, so answers are up to date. Only the question is sent. Needs "Block connections to anything but this computer" off.</small>
     <label>Fast answers<select name="fast_model"></select></label>
     <label>Deep answers<select name="deep_model"></select></label>
     <label>Screen reading<select name="vision_model"></select><small>Must be a model that accepts images.</small></label>

@@ -33,6 +33,7 @@ pub struct Settings {
     /// Off: only the other person (system audio) is transcribed.
     hear_me: bool,
     condense: bool,
+    look_up: bool,
     /// Background opacity in percent
     solid: u8,
     hide_from_capture: bool,
@@ -55,6 +56,7 @@ impl Default for Settings {
             local_only: true,
             hear_me: true,
             condense: true,
+            look_up: false,
             solid: 94,
             hide_from_capture: true,
         }
@@ -116,6 +118,12 @@ async fn condense(app: State<'_, App>, model: String, messages: Value) -> Res<St
     let mut out = String::new();
     ai::chat(&s, &model, messages, false, |t| { out.push_str(&t); true }).await?;
     Ok(out)
+}
+
+#[tauri::command]
+async fn look_up(app: State<'_, App>, question: String) -> Res<String> {
+    let s = app.settings.lock().unwrap().clone();
+    ai::look_up(&s, &question).await
 }
 
 #[tauri::command]
@@ -416,7 +424,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            get_settings, set_settings, list_models, ask, condense, stop_reply, set_listening, read_screen,
+            get_settings, set_settings, list_models, ask, condense, look_up, stop_reply, set_listening, read_screen,
             list_notes, save_note, delete_note, open_notes_folder, hold_to_talk, hide_window, quit
         ])
         .build(tauri::generate_context!())

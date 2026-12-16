@@ -22,7 +22,11 @@ body { height: 100vh; display: flex; flex-direction: column; color: var(--text);
 .mac body { border-radius: 0; box-shadow: none; }
 /* Clear the window buttons with a gap wider than their own spacing, so the logo is not read as a fourth one. */
 .mac header { padding-left: 96px; }
-.mac #quit { display: none; }
+.mac #caption { display: none; }
+.maximized body { border-radius: 0; box-shadow: none; }
+/* Windows caption buttons sit flush with the edge; on Mac the Listen button keeps a margin that matches the corner. */
+html:not(.mac) header { padding-right: 0; }
+.mac header { padding-right: 12px; }
 .sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -51,9 +55,18 @@ nav button[aria-current] { color: var(--text); background: var(--raise); }
 #status:empty::after { content: "Ready"; }
 header:has(#listen[aria-pressed=true]) #status::before { background: var(--warm); animation: live 1.6s var(--ease) infinite alternate; }
 @keyframes live { to { opacity: .35; } }
-#quit { width: 32px; padding: 0; background: none; display: grid; place-items: center; }
-#quit svg { width: 16px; height: 16px; fill: none; stroke: var(--soft); stroke-width: 1.5; stroke-linecap: round; }
-#quit:hover svg { stroke: var(--text); }
+/* Windows 11 caption buttons: full header height, 46px wide, red close on hover. */
+#caption { display: flex; align-self: stretch; margin-left: 8px; }
+#caption button { width: 46px; height: 100%; padding: 0; border-radius: 0; background: none; display: grid; place-items: center; transition: background-color .1s linear; }
+#caption button:active { transform: none; }
+#caption button:hover { background: oklch(1 0 0 / 0.08); }
+#caption button:hover:active { background: oklch(1 0 0 / 0.05); }
+#caption #quit:hover { background: #c42b1c; }
+#caption #quit:hover:active { background: #c94f4f; }
+#caption svg { width: 10px; height: 10px; fill: none; stroke: var(--text); stroke-width: 1; shape-rendering: crispEdges; }
+#caption #quit svg { shape-rendering: geometricPrecision; }
+#maximize .restore, #maximize.restored .max { display: none; }
+#maximize.restored .restore { display: inline; }
 #problem { padding: 8px 16px; background: oklch(0.3 0.06 25); color: var(--bad); font-weight: 500; overflow-wrap: anywhere; }
 
 main { flex: 1; min-height: 0; display: flex; background: var(--ground); }
