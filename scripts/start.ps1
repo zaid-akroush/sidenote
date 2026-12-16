@@ -13,7 +13,7 @@ if (-not (Test-Port 8091)) {
   $started += Start-Process $Engine -WindowStyle Hidden -PassThru -ArgumentList "--host 127.0.0.1 --port 8091 --models-preset `"$Models`" --models-max 1 --no-ui --offline --sleep-idle-seconds 900"
 }
 if (-not (Test-Port 8092)) {
-  $started += Start-Process $whisper -WindowStyle Hidden -PassThru -ArgumentList "--host 127.0.0.1 --port 8092 -m `"$Speech`" -t 8 -ac 768 -l auto -sns -nt --inference-path /v1/audio/transcriptions"
+  $started += Start-Process $whisper -WindowStyle Hidden -PassThru -ArgumentList "--host 127.0.0.1 --port 8092 -m `"$Speech`" -t 8 -ac 768 -l en -sns -nt --inference-path /v1/audio/transcriptions"
 }
 if ($ServersOnly) { $started | ForEach-Object { $_.Id }; return }
 try {

@@ -24,7 +24,6 @@ pub struct Settings {
     speech_url: String,
     speech_key: String,
     speech_model: String,
-    language: String,
     context: String,
     /// "off", "questions" or "every"
     auto_answer: String,
@@ -45,7 +44,6 @@ impl Default for Settings {
             speech_url: "http://127.0.0.1:8092/v1/audio/transcriptions".into(),
             speech_key: String::new(),
             speech_model: "whisper-1".into(),
-            language: "auto".into(),
             context: String::new(),
             auto_answer: "questions".into(),
             local_only: true,
@@ -291,6 +289,36 @@ fn hold_to_talk(app: AppHandle, pressed: bool) {
     talk(&app, pressed)
 }
 
+fn toggle_window(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = if w.is_visible().unwrap_or(true) { w.hide() } else { w.show().and_then(|()| w.set_focus()) };
+    }
+}
+
+/// The logo in the menu bar (Windows: notification area), so the window can be found while hidden.
+fn tray(app: &tauri::App) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem};
+    let toggle = MenuItem::with_id(app, "toggle", "Show or hide Sidenote", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Sidenote", true, None::<&str>)?;
+    let mut tray = tauri::tray::TrayIconBuilder::new()
+        .tooltip("Sidenote")
+        .menu(&Menu::with_items(app, &[&toggle, &quit])?)
+        .on_menu_event(|app, e| match e.id.as_ref() {
+            "toggle" => toggle_window(app),
+            // The page saves the note first, then calls `quit`.
+            "quit" => drop(app.emit("closing", ())),
+            _ => {}
+        });
+    // macOS tints a black template icon to fit the menu bar; Windows shows the colour app icon.
+    if cfg!(target_os = "macos") {
+        tray = tray.icon_templated(tauri::include_image!("icons/tray.png"));
+    } else if let Some(icon) = app.default_window_icon().cloned() {
+        tray = tray.icon(icon);
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
 #[tauri::command]
 fn hide_window(window: WebviewWindow) {
     let _ = window.hide();
@@ -315,8 +343,15 @@ fn main() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            tray(app)?;
             let handle = app.handle();
             let window = app.get_webview_window("main").ok_or("no window")?;
+            // Native rounded corners and shadow, the same radius as other Mac windows; the page matches it.
+            #[cfg(target_os = "macos")]
+            {
+                use tauri::window::{Effect, EffectState, EffectsBuilder};
+                window.set_effects(EffectsBuilder::new().effect(Effect::HudWindow).state(EffectState::Active).radius(16.0).build())?;
+            }
             if let Ok(bytes) = fs::read(settings_file(handle)?) {
                 let s: Settings = serde_json::from_slice(&bytes).unwrap_or_default();
                 window.set_content_protected(s.hide_from_capture)?;
@@ -333,8 +368,8 @@ fn main() {
                     }
                     if action != "hide" {
                         let _ = app.emit("shortcut", action);
-                    } else if let Some(w) = app.get_webview_window("main") {
-                        let _ = if w.is_visible().unwrap_or(true) { w.hide() } else { w.show() };
+                    } else {
+                        toggle_window(app);
                     }
                 });
                 if let Err(e) = registered {

@@ -91,11 +91,12 @@ pub async fn chat(s: &Settings, model: &str, messages: Value, think: bool, mut o
 
 pub async fn transcribe(s: &Settings, wav: Vec<u8>) -> Result<String, String> {
     let part = reqwest::multipart::Part::bytes(wav).file_name("speech.wav").mime_str("audio/wav").map_err(|e| e.to_string())?;
-    let mut form = reqwest::multipart::Form::new().part("file", part).text("response_format", "json").text("model", s.speech_model.clone());
-    // whisper-server detects the language by itself; OpenAI rejects "auto".
-    if !s.language.is_empty() && s.language != "auto" {
-        form = form.text("language", s.language.clone());
-    }
+    // English only for now: a fixed language also stops Whisper turning noise into other scripts.
+    let form = reqwest::multipart::Form::new()
+        .part("file", part)
+        .text("response_format", "json")
+        .text("model", s.speech_model.clone())
+        .text("language", "en");
     let r = request(s, reqwest::Method::POST, &s.speech_url, &s.speech_key)?.multipart(form).timeout(Duration::from_secs(60));
     let v: Value = checked(r, "The speech server").await?.json().await.map_err(|e| e.to_string())?;
     let text = v["text"].as_str().unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ");

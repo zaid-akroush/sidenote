@@ -45,7 +45,6 @@ You can also type a question in the box at the bottom. Choose **Fast** or **Deep
 
 | Setting | Use it to |
 | --- | --- |
-| Language | Set your language, such as `en`, instead of `auto`. |
 | Background for answers | Say who you are and what the meeting is about, so answers fit. |
 | While listening | Choose between notes only, answering questions, or answering everything. |
 | Window opacity | See through the window. It changes as you drag; Save keeps it. |
@@ -58,7 +57,7 @@ You can also type a question in the box at the bottom. Choose **Fast** or **Deep
 | --- | --- |
 | Notes and settings do not load, or the page is blank | Rebuild the app after pulling changes. |
 | "is not running at the address in Settings" | The model server is not up. Start it with the launcher, or check the address in Settings. |
-| Lines are in the wrong language or nonsense | Set *Language* in Settings instead of `auto`. |
+| Lines are nonsense | Sidenote understands English only for now. Speak closer to the microphone, or use a larger speech model. |
 | The laptop lags | Use a smaller model and close other apps. The model unloads after 15 idle minutes. |
 | The microphone or screen does not work | Allow Sidenote in System Settings, Privacy & Security. |
 | Answers fail late in a long meeting | The model's context is full. The Mac launcher sets 8192 tokens, so summaries use the last 12,000 characters of the transcript. |

@@ -18,7 +18,7 @@ Measured on an 8 GB Apple M1.
 | --- | --- | --- |
 | [`ggml-small-q5_1.bin`](https://huggingface.co/ggerganov/whisper.cpp) | about 190 MB | **Tested.** Transcribed a spoken test sentence correctly. |
 
-Set *Language* in Settings to your language (for example `en`) instead of `auto`. Auto-detect can guess wrong on short or quiet audio.
+Sidenote transcribes English only for now.
 
 ## Choosing your own
 

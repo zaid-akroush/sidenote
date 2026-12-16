@@ -16,6 +16,6 @@ trap 'exit 1' INT TERM HUP
 # Sized for 8 GB of memory: smaller context and prompt cache, and the model unloads when idle.
 llama-server --host 127.0.0.1 --port 8091 -m "$model" ${mmproj:+--mmproj "$mmproj"} --alias "$(basename "$model" .gguf)" \
   -c 8192 --cache-ram 512 -ngl 99 -np 1 --jinja --offline --no-ui --sleep-idle-seconds 900 & a=$!; pids=$a
-whisper-server --host 127.0.0.1 --port 8092 -m "$speech" -ac 768 -l auto -sns -nt --inference-path /v1/audio/transcriptions & pids="$pids $!"
+whisper-server --host 127.0.0.1 --port 8092 -m "$speech" -ac 768 -l en -sns -nt --inference-path /v1/audio/transcriptions & pids="$pids $!"
 until curl -sf http://127.0.0.1:8091/health >/dev/null; do kill -0 $a; sleep 1; done
 open -W "$app"
