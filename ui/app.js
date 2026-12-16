@@ -223,6 +223,24 @@ const readScreen = guard(async () => {
   const q = $("question").value.trim();
   const url = await invoke("read_screen");
   $("question").value = "";
+  // Asked nothing: copy the questions off the screen first, then answer them like typed ones (with lookup).
+  // Small vision models describe a page of questions ("no answers are provided") instead of answering it.
+  if (!q) {
+    const copied = await invoke("condense", { model: prefs.vision_model, messages: [
+      { role: "system", content: "You copy text from screenshots exactly." },
+      { role: "user", content: [{ type: "image_url", image_url: { url } }, { type: "text", text: "Write out every question or task shown on this screen, one per line, exactly as written. Leave out the Sidenote window. If there are none, write NONE." }] },
+    ] });
+    const found = copied.split("\n").map((l) => l.replace(/^[-*\d.)\s]+/, "").trim()).filter(looksLikeQuestion).slice(0, 8);
+    if (found.length) {
+      const [model, think] = pick();
+      const row = addEntry("asked", "Your screen", found.join("\n"));
+      const refs = [...new Set(await Promise.all(found.map((f) => reference(f))))].join("");
+      const ask = found.length > 1 ? `Answer each of these questions from the user's screen, one short line each:\n${found.join("\n")}` : found[0];
+      const text = await answer(row, model, [system("You answer the user's questions."), { role: "user", content: ask + refs }], think);
+      if (text) chat.push({ role: "user", content: ask }, { role: "assistant", content: text });
+      return;
+    }
+  }
   const row = addEntry("asked", "Your screen", q || "What is on it, and what does it need?");
   const prompt = q || "If the screen shows a question or a problem, solve it. Otherwise summarise what matters on it.";
   const text = await answer(row, prefs.vision_model, [
