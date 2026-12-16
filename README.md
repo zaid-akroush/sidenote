@@ -12,12 +12,15 @@ A private meeting assistant that runs on your own computer. It listens to a conv
 - **Listens** to your microphone and the other person's audio, and writes a live transcript.
 - **Answers** questions and suggests what to say next, beside the line they belong to.
 - **Reads your screen** and answers about what is on it.
-- **Keeps notes** as plain Markdown files, with a summary added when you stop.
-- **Stays local.** By default it only connects to your own machine.
+- **Keeps notes** as plain Markdown files, with a summary added when you stop. Sort them into folders by dragging.
+- **Remembers long meetings** by summarising older parts, so the model never runs out of room.
+- **Can check facts on Wikipedia** for questions about people, events and anything current. Off by default.
+- **Stays local.** By default it only connects to your own machine, and it can hide its window from screen shares.
+- **Fits your setup:** light or dark theme, adjustable text size and opacity, and any local models you point it at.
 
 | Notes | Settings |
 | --- | --- |
-| <img src=".github/screenshots/notes.png" alt="Notes view: a saved meeting note with a summary at the top and the transcript below" width="360"> | <img src=".github/screenshots/settings.png" alt="Settings view: background for answers, what to do while listening, opacity and privacy options" width="360"> |
+| <img src=".github/screenshots/notes.png" alt="Notes view: notes sorted into a folder, and an open note with a summary at the top and the transcript below" width="360"> | <img src=".github/screenshots/settings.png" alt="Settings view: a list of sections on the left (Listening, Answers, Appearance, Privacy, Models, Advanced) and the Listening options" width="360"> |
 
 ## Quick start
 
