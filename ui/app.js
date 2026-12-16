@@ -259,7 +259,7 @@ async function finishSession() {
     }
     if (id === replyId && summary.trim()) {
       const [title, ...rest] = summary.trim().split("\n");
-      await writeNote(note, `# ${title.replace(/^[#*\s]+|\*+$/g, "")}\n\n${rest.join("\n").trim()}\n\n## Transcript\n\n${raw}\n`);
+      await writeNote(note, `# ${title.replace(/^[-#*\s]+|\*+$/g, "")}\n\n${rest.join("\n").trim()}\n\n## Transcript\n\n${raw}\n`);
     }
   }
   $("status").textContent = "Note saved";
