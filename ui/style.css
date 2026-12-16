@@ -147,6 +147,8 @@ fieldset input:focus-visible + span { outline: 2px solid var(--warm); }
 #prefs label :is(input, select, textarea, small) { font-weight: 400; }
 #prefs small { color: var(--muted); font-size: 13px; }
 #prefs .check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+#prefs .lead { margin-top: -8px; }
+#prefs .check + small { margin: -8px 0 0 24px; }
 #prefs [type=range] { width: 100%; }
 
 @media (max-width: 620px) {
