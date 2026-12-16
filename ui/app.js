@@ -258,7 +258,7 @@ const toggleListening = guard(() => (listening ? stopListening() : startListenin
 $("listen").onclick = toggleListening;
 // The shortcut hints on the empty page are buttons for the same actions.
 const actions = { listen: toggleListening, screen: readScreen, suggest: () => suggest(), hide: () => invoke("hide_window") };
-document.querySelectorAll("#actions [data-do]").forEach((b) => {
+document.querySelectorAll("[data-do]").forEach((b) => {
   if (b.dataset.do !== "talk") return void (b.onclick = guard(actions[b.dataset.do]));
   const press = (pressed) => invoke("hold_to_talk", { pressed }).catch(problem);
   b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); press(true); };
