@@ -112,6 +112,34 @@ const system = (task) => ({
 // ponytail: last 30 lines only, sized for a small local context window.
 const lineOf = (t) => `${t.who === "me" ? "User" : "Other person"}: ${t.text}`;
 const recent = (n = 30, lines = transcript) => lines.filter((t) => !t.echo).slice(-n).map(lineOf).join("\n");
+// Long meetings: older lines are folded into a running summary, so the model always gets
+// the summary plus the latest lines and never more text than its context holds.
+let memory = { text: "", upTo: 0, busy: false, mark: null };
+const KEEP = 20, FOLD_AT = 40; // fold once 40 lines are unsummarised, keeping the last 20 word for word
+const conversation = (n = 30) => {
+  const lines = recent(n, transcript.slice(memory.upTo));
+  return memory.text ? `Summary of the earlier conversation:\n${memory.text}\n\nLatest lines:\n${lines}` : lines;
+};
+async function condense() {
+  const model = prefs.fast_model || prefs.deep_model;
+  if (!prefs.condense || !model || memory.busy || transcript.length - memory.upTo < FOLD_AT) return;
+  const lines = transcript, upTo = lines.length - KEEP;
+  memory.busy = true;
+  try {
+    const text = await invoke("condense", { model, messages: [
+      system("Update the running summary of a conversation. Keep names, numbers, decisions, open questions and who said what. At most 150 words, as short '- ' lines."),
+      { role: "user", content: `${memory.text ? `Summary so far:\n${memory.text}\n\n` : ""}New lines:\n${recent(Infinity, lines.slice(memory.upTo, upTo))}` },
+    ] });
+    if (lines !== transcript || !text.trim()) return; // a new session started meanwhile, or nothing came back
+    memory.mark?.remove();
+    memory = { text: text.trim(), upTo, busy: false, mark: el("p", "memory", "Lines above are summarised for the AI. Nothing was deleted.") };
+    lines[upTo - 1].row.after(memory.mark);
+  } catch (e) {
+    console.warn("condense", e); // the full lines are still sent, capped at 30, so answers keep working
+  } finally {
+    memory.busy = false;
+  }
+}
 const depth = () => document.querySelector("[name=depth]:checked").value;
 const pick = () => (depth() === "deep" ? [prefs.deep_model || prefs.fast_model, true] : [prefs.fast_model || prefs.deep_model, false]);
 
@@ -135,7 +163,7 @@ const ask = guard(async () => {
   if (!model) throw "Choose a model in Settings first.";
   $("question").value = "";
   const row = addEntry("asked", "You", q);
-  const context = transcript.length ? `Conversation so far:\n${recent()}\n\nQuestion: ${q}` : q;
+  const context = transcript.length ? `Conversation so far:\n${conversation()}\n\nQuestion: ${q}` : q;
   const text = await answer(row, model, [system("You answer the user's questions."), ...chat.slice(-6), { role: "user", content: context }], think);
   if (text) chat.push({ role: "user", content: q }, { role: "assistant", content: text });
 });
@@ -193,6 +221,7 @@ listen("heard", ({ payload }) => {
   row.querySelector(".heard").classList.toggle("question", looksLikeQuestion(payload.text));
   transcript.push({ ...payload, at: now, row });
   if (session) writeNote(session.note, `# Conversation\n\n## Transcript\n\n${written()}\n`).catch(problem);
+  condense();
   const wanted = prefs.auto_answer === "every" || (prefs.auto_answer === "questions" && looksLikeQuestion(payload.text));
   if (wanted && payload.who === "them" && !busy) suggest(row);
 });
@@ -215,6 +244,8 @@ function sources() {
 async function startListening() {
   if (session) throw "Still finishing the last session. Try again in a moment.";
   transcript = [];
+  memory.mark?.remove();
+  memory = { text: "", upTo: 0, busy: false, mark: null };
   live.clear();
   // One "finished" event arrives per source, and the microphone source is off when hear_me is.
   session = { note: { id: stamp(), text: "" }, left: prefs.hear_me ? 2 : 1 };
@@ -237,7 +268,7 @@ async function finishSession() {
   await invoke("set_listening", { on: false });
   // Each transcription has its own time limit, so this always ends.
   while (session.left > 0) await new Promise((r) => setTimeout(r, 100));
-  const said = recent(Infinity);
+  const said = conversation(Infinity);
   if (!transcript.length) return void ($("status").textContent = "");
   const raw = written();
   const model = prefs.fast_model || prefs.deep_model;
