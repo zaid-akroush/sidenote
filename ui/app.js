@@ -164,6 +164,8 @@ const pick = () => (depth() === "deep" ? [prefs.deep_model || prefs.fast_model, 
 // shortcut: a keyword test decides what is worth a lookup; use the model to decide if this misses too much.
 const factual = (q) => /\b(who|what|when|where|which|how (many|much|old|tall|far|long|big))\b|\b(latest|current|newest|record|won|president|price|population|capital)\b/i.test(q);
 // Wikipedia intros for factual questions, when Settings allows going online. A failed lookup just means no reference.
+const unchecked = (text) => /as of my training data/i.test(text);
+console.assert(unchecked("Joe Biden (as of my training data).") && !unchecked("Donald Trump, since January 2025."), "unchecked");
 async function reference(q) {
   if (!prefs.look_up || prefs.local_only || !factual(q)) return "";
   const was = $("status").textContent;
@@ -204,8 +206,11 @@ const ask = guard(async () => {
   const row = addEntry("asked", "You", q);
   // A follow-up like "what is its population?" is searched together with the question before it.
   const subject = /\b(it|its|they|their|them|he|she|his|her|that|there)\b/i.test(q) ? chat.at(-2)?.content ?? "" : "";
-  const context = (transcript.length ? `Conversation so far:\n${conversation()}\n\nQuestion: ${q}` : q) + (await reference(`${subject} ${q}`.trim()));
-  const text = await answer(row, model, [system("You answer the user's questions."), ...chat.slice(-6), { role: "user", content: context }], think);
+  const ref = await reference(`${subject} ${q}`.trim());
+  const context = (transcript.length ? `Conversation so far:\n${conversation()}\n\nQuestion: ${q}` : q) + ref;
+  // With a fresh reference, earlier unchecked guesses are left out: the small model repeats its own past answer over the reference.
+  const earlier = chat.slice(-6).filter((m) => !(ref && m.role === "assistant" && unchecked(m.content)));
+  const text = await answer(row, model, [system("You answer the user's questions."), ...earlier, { role: "user", content: context }], think);
   if (text) chat.push({ role: "user", content: q }, { role: "assistant", content: text });
 });
 
