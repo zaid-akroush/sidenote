@@ -240,6 +240,19 @@ fn talk(handle: &AppHandle, pressed: bool) {
 /// Screenshot of the monitor Sidenote is on, as a JPEG data URL.
 #[tauri::command]
 async fn read_screen(window: WebviewWindow) -> Res<String> {
+    // Without permission macOS still returns a picture, of the wallpaper only, and the model answers about nothing.
+    #[cfg(target_os = "macos")]
+    {
+        #[link(name = "CoreGraphics", kind = "framework")]
+        extern "C" {
+            fn CGPreflightScreenCaptureAccess() -> bool;
+            fn CGRequestScreenCaptureAccess() -> bool;
+        }
+        if !unsafe { CGPreflightScreenCaptureAccess() } {
+            unsafe { CGRequestScreenCaptureAccess() };
+            return Err("Sidenote may not see your screen yet. Allow it in System Settings, Privacy & Security, Screen & System Audio Recording, then quit and reopen Sidenote.".into());
+        }
+    }
     let pos = window.outer_position().map_err(text)?;
     // macOS places monitors in logical points, Windows in physical pixels.
     let scale = if cfg!(target_os = "macos") { window.scale_factor().map_err(text)? } else { 1.0 };
