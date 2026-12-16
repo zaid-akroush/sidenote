@@ -21,6 +21,8 @@ pub struct Settings {
     fast_model: String,
     deep_model: String,
     vision_model: String,
+    /// Read by the launcher: every model in this folder is served. Empty means local/models.
+    models_dir: String,
     speech_url: String,
     speech_key: String,
     speech_model: String,
@@ -41,6 +43,7 @@ impl Default for Settings {
             fast_model: String::new(),
             deep_model: String::new(),
             vision_model: String::new(),
+            models_dir: String::new(),
             speech_url: "http://127.0.0.1:8092/v1/audio/transcriptions".into(),
             speech_key: String::new(),
             speech_model: "whisper-1".into(),

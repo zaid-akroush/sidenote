@@ -45,6 +45,7 @@ You can also type a question in the box at the bottom. Choose **Fast** or **Deep
 
 | Setting | Use it to |
 | --- | --- |
+| Models folder | Offer every model in a folder. Put a model and its `mmproj` file in their own subfolder to read the screen with it. |
 | Background for answers | Say who you are and what the meeting is about, so answers fit. |
 | While listening | Choose between notes only, answering questions, or answering everything. |
 | Window opacity | See through the window. It changes as you drag; Save keeps it. |

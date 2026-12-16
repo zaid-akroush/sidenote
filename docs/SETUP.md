@@ -24,18 +24,18 @@ Requires macOS 14.6 or later on Apple silicon.
 2. Download the `macos-arm64` build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) (tested: b13171) and unpack it into `local/llama/`.
 3. Build `whisper-server` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (tested: v1.9.6) with `-DBUILD_SHARED_LIBS=OFF -DGGML_METAL_EMBED_LIBRARY=ON`, and copy it to `local/whisper/`.
 4. Download the models into `local/models/`. The [model guide](MODELS.md) says which to pick. For a first run on an 8 GB Mac:
-   - `Qwen3.5-2B-Q4_K_M.gguf` and `mmproj-F16.gguf` from [unsloth/Qwen3.5-2B-GGUF](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF). Keep only one model and one `mmproj` file in the folder.
+   - `Qwen3.5-2B-Q4_K_M.gguf` and `mmproj-F16.gguf` from [unsloth/Qwen3.5-2B-GGUF](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF), in their own subfolder such as `local/models/Qwen3.5-2B/`, so screen reading works.
    - `ggml-small-q5_1.bin` from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)
 
 ### Run
 
-Double-click `Sidenote.command`. Allow microphone, system audio and screen recording when macOS asks. The launcher uses the first model in `local/models/`, and its `mmproj` file if it has one.
+Double-click `Sidenote.command`. Allow microphone, system audio and screen recording when macOS asks. The launcher offers every model in `local/models/` (or the *Models folder* in Settings) and loads the one you pick.
 
 An unsigned build can ask for these permissions again after each rebuild.
 
 ## Other models and hosted APIs
 
-- **Another local model (macOS):** `sh scripts/start.sh model.gguf mmproj.gguf speech.bin`
+- **More local models:** in Settings, set *Models folder* to a folder of `.gguf` files, then quit and start Sidenote again. Every model in it appears in the model picker. To read the screen with a model, put it in its own subfolder with its `mmproj` file. On macOS you can also pass the folder once: `sh scripts/start.sh ~/models`.
 - **A hosted API:** in Settings, untick *Block connections to anything but this computer*, then set the server address and key.
 
 ## Continuous builds

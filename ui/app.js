@@ -327,9 +327,13 @@ function drawNotes() {
       const del = el("button", "del");
       del.innerHTML = TRASH;
       del.ariaLabel = del.title = "Delete note";
-      del.onclick = guard(async () => {
-        if (!del.classList.contains("sure")) return void (del.classList.add("sure"), (del.textContent = "Delete"));
-        await deleteNote(n);
+      const confirm = () => { del.classList.add("sure"); del.textContent = "Delete"; del.focus(); };
+      del.onclick = guard(async () => (del.classList.contains("sure") ? deleteNote(n) : confirm()));
+      // Right-click opens the system menu; deleting still asks once, like the button.
+      li.oncontextmenu = guard(async (e) => {
+        e.preventDefault();
+        const menu = await window.__TAURI__.menu.Menu.new({ items: [{ text: "Delete note…", action: confirm }] });
+        await menu.popup();
       });
       li.append(del);
     }
@@ -456,9 +460,10 @@ form.onsubmit = guard(async (e) => {
   e.preventDefault();
   const next = readForm();
   await invoke("set_settings", { settings: next });
+  const moved = next.models_dir !== prefs.models_dir;
   prefs = next;
   drawPicker();
-  $("kept").textContent = "Saved";
+  $("kept").textContent = moved ? "Saved. Quit and start Sidenote again to load the new folder" : "Saved";
   setTimeout(() => ($("kept").textContent = ""), 3000);
 });
 
