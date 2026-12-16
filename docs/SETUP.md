@@ -24,7 +24,7 @@ Requires macOS 14.6 or later on Apple silicon.
 2. Download the `macos-arm64` build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) (tested: b13171) and unpack it into `local/llama/`.
 3. Build `whisper-server` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (tested: v1.9.6) with `-DBUILD_SHARED_LIBS=OFF -DGGML_METAL_EMBED_LIBRARY=ON`, and copy it to `local/whisper/`.
 4. Download the models into `local/models/`. The [model guide](MODELS.md) says which to pick. For a first run on an 8 GB Mac:
-   - `SmolVLM2-500M-Video-Instruct-Q8_0.gguf` and `mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf` from [ggml-org/SmolVLM2-500M-Video-Instruct-GGUF](https://huggingface.co/ggml-org/SmolVLM2-500M-Video-Instruct-GGUF)
+   - `Qwen3.5-2B-Q4_K_M.gguf` and `mmproj-F16.gguf` from [unsloth/Qwen3.5-2B-GGUF](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF). Keep only one model and one `mmproj` file in the folder.
    - `ggml-small-q5_1.bin` from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)
 
 ### Run
