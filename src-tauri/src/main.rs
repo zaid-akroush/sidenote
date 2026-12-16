@@ -408,6 +408,16 @@ fn main() {
             get_settings, set_settings, list_models, ask, stop_reply, set_listening, read_screen,
             list_notes, save_note, delete_note, open_notes_folder, hold_to_talk, hide_window, quit
         ])
-        .run(tauri::generate_context!())
-        .expect("Sidenote could not start");
+        .build(tauri::generate_context!())
+        .expect("Sidenote could not start")
+        .run(|app, event| {
+            // Opening Sidenote again (Finder, Spotlight, Dock) brings back a hidden window,
+            // in case the menu bar icon is out of reach behind the notch.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                show_window(app);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }
