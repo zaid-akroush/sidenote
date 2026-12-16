@@ -112,8 +112,60 @@ fn is_noise(t: &str) -> bool {
     (t.starts_with('[') && t.ends_with(']')) || (t.starts_with('(') && t.ends_with(')')) || !t.chars().any(char::is_alphabetic)
 }
 
+const WIKI: &str = "https://en.wikipedia.org/w/api.php";
+
+/// The opening paragraphs of the Wikipedia articles that best match a question, so a small model
+/// answers current facts from a source instead of from memory. Empty when nothing matches.
+pub async fn look_up(s: &Settings, question: &str) -> Result<String, String> {
+    let get = |params: &[(&str, &str)]| -> Result<reqwest::RequestBuilder, String> {
+        let url = reqwest::Url::parse_with_params(WIKI, params.iter().chain(&[("format", "json"), ("formatversion", "2")])).map_err(|e| e.to_string())?;
+        // Wikipedia asks API clients to name themselves.
+        Ok(request(s, reqwest::Method::GET, url.as_str(), "")?.header("User-Agent", "Sidenote/0.1 (desktop meeting assistant)").timeout(Duration::from_secs(5)))
+    };
+    let hits: Value = checked(get(&[("action", "query"), ("list", "search"), ("srsearch", question), ("srlimit", "2")])?, "Wikipedia").await?.json().await.map_err(|e| e.to_string())?;
+    let titles: Vec<&str> = hits["query"]["search"].as_array().into_iter().flatten().filter_map(|h| h["title"].as_str()).collect();
+    if titles.is_empty() {
+        return Ok(String::new());
+    }
+    let pages: Value = checked(get(&[("action", "query"), ("prop", "extracts"), ("exintro", "1"), ("explaintext", "1"), ("redirects", "1"), ("titles", &titles.join("|"))])?, "Wikipedia")
+        .await?.json().await.map_err(|e| e.to_string())?;
+    Ok(reference(&pages))
+}
+
+/// "Title: intro" per page, each cut to 2500 characters (the answer is often late in the intro) to fit a small context window.
+fn reference(pages: &Value) -> String {
+    let mut out = Vec::new();
+    for p in pages["query"]["pages"].as_array().into_iter().flatten() {
+        let (Some(title), Some(text)) = (p["title"].as_str(), p["extract"].as_str()) else { continue };
+        let text: String = text.trim().chars().take(2500).collect();
+        if !text.is_empty() {
+            out.push(format!("{title}: {text}"));
+        }
+    }
+    out.join("\n\n")
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reference_keeps_titled_intros() {
+        let pages = serde_json::json!({ "query": { "pages": [
+            { "title": "President of the United States", "extract": " The president is the head of state. " },
+            { "title": "Missing", "missing": true },
+            { "title": "Long", "extract": "x".repeat(5000) },
+        ]}});
+        let r = super::reference(&pages);
+        assert!(r.starts_with("President of the United States: The president is the head of state.\n\nLong: "));
+        assert_eq!(r.len(), "President of the United States: The president is the head of state.\n\nLong: ".len() + 2500);
+    }
+
+    #[test]
+    fn look_up_obeys_local_only() {
+        let s = crate::Settings::default(); // local_only is on by default
+        let r = futures_util::FutureExt::now_or_never(super::look_up(&s, "president")).expect("blocked before any network call");
+        assert!(r.unwrap_err().contains("Blocked"));
+    }
+
     #[test]
     fn local_only_blocks_other_hosts() {
         let mut s = crate::Settings::default();

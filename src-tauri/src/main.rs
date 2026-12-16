@@ -5,7 +5,7 @@ mod audio;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::{fs, thread};
@@ -33,6 +33,11 @@ pub struct Settings {
     /// Off: only the other person (system audio) is transcribed.
     hear_me: bool,
     condense: bool,
+    look_up: bool,
+    /// Text size in percent of the default.
+    text_size: u32,
+    /// "system", "light" or "dark".
+    theme: String,
     /// Background opacity in percent
     solid: u8,
     hide_from_capture: bool,
@@ -55,6 +60,9 @@ impl Default for Settings {
             local_only: true,
             hear_me: true,
             condense: true,
+            look_up: false,
+            text_size: 100,
+            theme: "system".into(),
             solid: 94,
             hide_from_capture: true,
         }
@@ -116,6 +124,12 @@ async fn condense(app: State<'_, App>, model: String, messages: Value) -> Res<St
     let mut out = String::new();
     ai::chat(&s, &model, messages, false, |t| { out.push_str(&t); true }).await?;
     Ok(out)
+}
+
+#[tauri::command]
+async fn look_up(app: State<'_, App>, question: String) -> Res<String> {
+    let s = app.settings.lock().unwrap().clone();
+    ai::look_up(&s, &question).await
 }
 
 #[tauri::command]
@@ -254,32 +268,117 @@ fn notes_dir(app: &AppHandle) -> Res<PathBuf> {
     Ok(dir)
 }
 
-/// Note ids come from the page, so keep them to one plain file name.
-fn note_file(app: &AppHandle, id: &str) -> Res<PathBuf> {
+/// Note ids come from the page, so keep them to one plain file name. A note lives in the notes
+/// folder or one folder below it; a note not found yet is new and goes at the top.
+fn find_note(dir: &Path, id: &str) -> Res<PathBuf> {
     if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         return Err("Invalid note name".into());
     }
-    Ok(notes_dir(app)?.join(format!("{id}.md")))
+    let name = format!("{id}.md");
+    let inside = folders(dir).into_iter().map(|f| dir.join(f).join(&name)).find(|p| p.exists());
+    Ok(inside.unwrap_or_else(|| dir.join(name)))
+}
+
+fn note_file(app: &AppHandle, id: &str) -> Res<PathBuf> {
+    find_note(&notes_dir(app)?, id)
+}
+
+/// Folder names come from the page and become directory names, on macOS and Windows alike.
+fn folder_name(name: &str) -> Res<&str> {
+    let name = name.trim();
+    let bad = name.is_empty() || name.chars().count() > 60 || name.starts_with('.') || name.ends_with('.')
+        || name.chars().any(|c| c.is_control() || r#"<>:"/\|?*"#.contains(c));
+    if bad { Err("Folder names cannot be empty, start or end with a dot, or use < > : \" / \\ | ? *".into()) } else { Ok(name) }
+}
+
+fn folders(dir: &Path) -> Vec<String> {
+    let mut out: Vec<String> = fs::read_dir(dir).into_iter().flatten().flatten()
+        .filter(|f| f.path().is_dir())
+        .map(|f| f.file_name().to_string_lossy().into_owned())
+        .filter(|n| !n.starts_with('.'))
+        .collect();
+    out.sort_by_key(|n| n.to_lowercase());
+    out
 }
 
 #[derive(Serialize)]
 struct Note {
     id: String,
     text: String,
+    /// The folder it is in; empty at the top.
+    folder: String,
 }
 
 #[tauri::command]
 fn list_notes(app: AppHandle) -> Res<Vec<Note>> {
+    let dir = notes_dir(&app)?;
     let mut notes = vec![];
-    for f in fs::read_dir(notes_dir(&app)?).map_err(text)?.flatten() {
-        let p = f.path();
-        if p.extension().is_some_and(|e| e == "md") {
-            let id = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            notes.push(Note { id, text: fs::read_to_string(&p).unwrap_or_default() });
+    for folder in std::iter::once(String::new()).chain(folders(&dir)) {
+        for f in fs::read_dir(dir.join(&folder)).map_err(text)?.flatten() {
+            let p = f.path();
+            if p.extension().is_some_and(|e| e == "md") {
+                let id = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                notes.push(Note { id, text: fs::read_to_string(&p).unwrap_or_default(), folder: folder.clone() });
+            }
         }
     }
     notes.sort_by(|a, b| b.id.cmp(&a.id));
     Ok(notes)
+}
+
+#[tauri::command]
+fn list_folders(app: AppHandle) -> Res<Vec<String>> {
+    Ok(folders(&notes_dir(&app)?))
+}
+
+#[tauri::command]
+fn create_folder(app: AppHandle, name: String) -> Res<()> {
+    let path = notes_dir(&app)?.join(folder_name(&name)?);
+    if path.exists() {
+        return Err(format!("A folder called {} already exists.", name.trim()));
+    }
+    fs::create_dir(path).map_err(text)
+}
+
+#[tauri::command]
+fn rename_folder(app: AppHandle, from: String, to: String) -> Res<()> {
+    let dir = notes_dir(&app)?;
+    let (from, to) = (dir.join(folder_name(&from)?), dir.join(folder_name(&to)?));
+    // Allow changing only the case of a name; otherwise never merge into an existing folder.
+    if to.exists() && from.to_string_lossy().to_lowercase() != to.to_string_lossy().to_lowercase() {
+        return Err("A folder with that name already exists.".into());
+    }
+    fs::rename(from, to).map_err(text)
+}
+
+/// Deleting a folder never deletes notes: they move back to the top first.
+#[tauri::command]
+fn delete_folder(app: AppHandle, name: String) -> Res<()> {
+    let dir = notes_dir(&app)?;
+    let folder = dir.join(folder_name(&name)?);
+    for f in fs::read_dir(&folder).map_err(text)?.flatten() {
+        if f.path().extension().is_some_and(|e| e == "md") {
+            let to = dir.join(f.file_name());
+            if to.exists() {
+                return Err(format!("{} is also at the top level, so the folder was left as it is.", f.file_name().to_string_lossy()));
+            }
+            fs::rename(f.path(), to).map_err(text)?;
+        }
+    }
+    // Fails, keeping the folder, if it still holds files that are not notes.
+    fs::remove_dir(&folder).map_err(|_| "The folder still holds other files, so it was kept. Its notes moved out.".to_string())
+}
+
+/// Moves a note into a folder, or to the top when the folder is empty.
+#[tauri::command]
+fn move_note(app: AppHandle, id: String, folder: String) -> Res<()> {
+    let dir = notes_dir(&app)?;
+    let from = find_note(&dir, &id)?;
+    let target = if folder.is_empty() { dir.clone() } else { dir.join(folder_name(&folder)?) };
+    if !target.is_dir() {
+        return Err("That folder no longer exists.".into());
+    }
+    fs::rename(&from, target.join(format!("{id}.md"))).map_err(text)
 }
 
 #[tauri::command]
@@ -297,8 +396,21 @@ fn delete_note(app: AppHandle, id: String) -> Res<()> {
 
 #[tauri::command]
 fn open_notes_folder(app: AppHandle) -> Res<()> {
+    open(&notes_dir(&app)?.to_string_lossy())
+}
+
+/// Where new versions are published. Fixed here, so the page cannot open arbitrary addresses.
+const UPDATES: &str = "https://github.com/zaid-akroush/sidenote/releases";
+
+#[tauri::command]
+fn open_updates() -> Res<()> {
+    open(UPDATES)
+}
+
+/// Opens a folder or web address with the system's default app.
+fn open(target: &str) -> Res<()> {
     let opener = if cfg!(target_os = "macos") { "open" } else { "explorer" };
-    std::process::Command::new(opener).arg(notes_dir(&app)?).spawn().map(drop).map_err(text)
+    std::process::Command::new(opener).arg(target).spawn().map(drop).map_err(text)
 }
 
 /// The on-screen Hold to talk button: the page sends press and release like the keys do.
@@ -416,8 +528,8 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            get_settings, set_settings, list_models, ask, condense, stop_reply, set_listening, read_screen,
-            list_notes, save_note, delete_note, open_notes_folder, hold_to_talk, hide_window, quit
+            get_settings, set_settings, list_models, ask, condense, look_up, stop_reply, set_listening, read_screen,
+            list_notes, save_note, delete_note, open_notes_folder, open_updates, list_folders, create_folder, rename_folder, delete_folder, move_note, hold_to_talk, hide_window, quit
         ])
         .build(tauri::generate_context!())
         .expect("Sidenote could not start")
@@ -431,4 +543,29 @@ fn main() {
             #[cfg(not(target_os = "macos"))]
             let _ = (app, event);
         });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn folder_names_are_safe_directory_names() {
+        for ok in ["Work", "1:1s with Sam".replace(':', "-").as_str(), "Clients 2026", "  Spaced  "] {
+            assert!(super::folder_name(ok).is_ok(), "{ok}");
+        }
+        for bad in ["", "   ", "..", ".hidden", "a/b", "a\\b", "what?", "x".repeat(61).as_str(), "end."] {
+            assert!(super::folder_name(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn notes_are_found_in_folders_and_new_ones_go_on_top() {
+        let dir = std::env::temp_dir().join(format!("sidenote-test-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("Work")).unwrap();
+        std::fs::write(dir.join("Work").join("2026-01-01-120000.md"), "# A").unwrap();
+        assert_eq!(super::find_note(&dir, "2026-01-01-120000").unwrap(), dir.join("Work").join("2026-01-01-120000.md"));
+        assert_eq!(super::find_note(&dir, "2026-02-02-120000").unwrap(), dir.join("2026-02-02-120000.md"));
+        assert!(super::find_note(&dir, "../Work/x").is_err());
+        assert_eq!(super::folders(&dir), vec!["Work"]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
