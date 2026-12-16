@@ -263,6 +263,10 @@ async function startListening() {
 // Safe to call twice: both callers wait for the same ending.
 const stopListening = () => (session.done ||= finishSession().finally(() => { session = null; lockEditor(); }));
 
+// Small models ignore "without markup": drop bullets, bold and a "Title:" label from the first line.
+const plainTitle = (t) => t.replace(/[*_`]/g, "").replace(/^[-#\s]+/, "").replace(/^title:\s*/i, "").trim();
+console.assert(plainTitle("- **Question**: Which planet?") === "Question: Which planet?" && plainTitle("## **Title:** Launch moved") === "Launch moved", "plainTitle");
+
 async function finishSession() {
   const { note } = session;
   listening = false;
@@ -294,7 +298,7 @@ async function finishSession() {
     }
     if (id === replyId && summary.trim()) {
       const [title, ...rest] = summary.trim().split("\n");
-      await writeNote(note, `# ${title.replace(/^[-#*\s]+|\*+$/g, "")}\n\n${rest.join("\n").trim()}\n\n## Transcript\n\n${raw}\n`);
+      await writeNote(note, `# ${plainTitle(title)}\n\n${rest.join("\n").trim()}\n\n## Transcript\n\n${raw}\n`);
     }
   }
   $("status").textContent = "Note saved";
