@@ -281,6 +281,17 @@ fn open_notes_folder(app: AppHandle) -> Res<()> {
     std::process::Command::new(opener).arg(notes_dir(&app)?).spawn().map(drop).map_err(text)
 }
 
+/// The on-screen Hold to talk button: the page sends press and release like the keys do.
+#[tauri::command]
+fn hold_to_talk(app: AppHandle, pressed: bool) {
+    talk(&app, pressed)
+}
+
+#[tauri::command]
+fn hide_window(window: WebviewWindow) {
+    let _ = window.hide();
+}
+
 #[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0)
@@ -330,7 +341,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_settings, set_settings, list_models, ask, stop_reply, set_listening, read_screen,
-            list_notes, save_note, delete_note, open_notes_folder, quit
+            list_notes, save_note, delete_note, open_notes_folder, hold_to_talk, hide_window, quit
         ])
         .run(tauri::generate_context!())
         .expect("Sidenote could not start");

@@ -256,6 +256,14 @@ async function finishSession() {
 
 const toggleListening = guard(() => (listening ? stopListening() : startListening()));
 $("listen").onclick = toggleListening;
+// The shortcut hints on the empty page are buttons for the same actions.
+const actions = { listen: toggleListening, screen: readScreen, suggest: () => suggest(), hide: () => invoke("hide_window") };
+document.querySelectorAll("#actions [data-do]").forEach((b) => {
+  if (b.dataset.do !== "talk") return void (b.onclick = guard(actions[b.dataset.do]));
+  const press = (pressed) => invoke("hold_to_talk", { pressed }).catch(problem);
+  b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); press(true); };
+  b.onpointerup = b.onpointercancel = () => press(false);
+});
 $("screen").onclick = readScreen;
 $("suggest").onclick = () => suggest();
 $("ask").onsubmit = (e) => { e.preventDefault(); ask(); };
@@ -440,7 +448,7 @@ form.onsubmit = guard(async (e) => {
 
 guard(async () => {
   const cmd = navigator.userAgent.includes("Mac") ? "⌘ ⌥" : "Ctrl Alt";
-  document.querySelectorAll("#empty kbd:first-child").forEach((k) => (k.textContent = cmd));
+  document.querySelectorAll("#actions kbd:first-child").forEach((k) => (k.textContent = cmd));
   prefs = await invoke("get_settings");
   for (const [k, v] of Object.entries(prefs)) {
     const f = form.elements[k];

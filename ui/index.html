@@ -7,6 +7,7 @@
 </head>
 <body>
 <header data-tauri-drag-region>
+  <svg class="mark" data-tauri-drag-region viewBox="100 96 272 200" aria-hidden="true"><path class="lines" d="M112 112h220M112 168h76M112 224h76M112 280h220"/><path class="bubble" d="M258 146h76a26 26 0 0 1 26 26v48a26 26 0 0 1-26 26h-76a26 26 0 0 1-26-26v-8l-20-16 20-16v-8a26 26 0 0 1 26-26z"/><path class="ink" d="M262 184h68M262 208h42"/></svg>
   <nav aria-label="Views">
     <button data-view="live" aria-current="page">Live</button>
     <button data-view="notes">Notes</button>
@@ -24,13 +25,13 @@
     <div id="empty">
       <h1>Nothing heard yet</h1>
       <p>Press Listen to follow a conversation, read the screen, or type a question. Answers appear beside the line they belong to.</p>
-      <dl>
-        <div><dt>Listen</dt><dd><kbd></kbd><kbd>L</kbd></dd></div>
-        <div><dt>Read screen</dt><dd><kbd></kbd><kbd>S</kbd></dd></div>
-        <div><dt>Answer now</dt><dd><kbd></kbd><kbd>A</kbd></dd></div>
-        <div><dt>Hide or show</dt><dd><kbd></kbd><kbd>H</kbd></dd></div>
-        <div><dt>Hold to talk</dt><dd><kbd></kbd><kbd>Space</kbd></dd></div>
-      </dl>
+      <div id="actions">
+        <button type="button" data-do="listen"><span>Listen</span><span class="keys"><kbd></kbd><kbd>L</kbd></span></button>
+        <button type="button" data-do="screen"><span>Read screen</span><span class="keys"><kbd></kbd><kbd>S</kbd></span></button>
+        <button type="button" data-do="suggest"><span>Answer now</span><span class="keys"><kbd></kbd><kbd>A</kbd></span></button>
+        <button type="button" data-do="talk"><span>Hold to talk</span><span class="keys"><kbd></kbd><kbd>Space</kbd></span></button>
+        <button type="button" data-do="hide"><span>Hide window</span><span class="keys"><kbd></kbd><kbd>H</kbd></span></button>
+      </div>
     </div>
   </div>
   <form id="ask">
@@ -84,7 +85,7 @@
       <option value="questions">Answer questions I am asked</option>
       <option value="every">Answer everything the other person says</option>
     </select></label>
-    <label>Window background<input name="solid" type="range" min="80" max="100"></label>
+    <label>Window opacity<input name="solid" type="range" min="40" max="100"><small>Lower lets what is behind the window show through. Applies as you drag; Save keeps it.</small></label>
     <label class="check"><input name="hide_from_capture" type="checkbox"> Keep this window out of screen shares and recordings</label>
     <label class="check"><input name="local_only" type="checkbox"> Block connections to anything but this computer</label>
     <div class="row"><button type="submit">Save settings</button><span id="kept" role="status"></span></div>
