@@ -63,5 +63,6 @@ Any model that `llama-server` can load and that follows chat instructions should
 - **Nothing loads or the page is blank:** rebuild the app after pulling changes.
 - **"is not running at the address in Settings":** the model server is not up. Start it with the launcher, or check the address in Settings.
 - **The laptop lags:** use a smaller model, or close other apps. The model unloads after 15 idle minutes.
+- **Lines come out in the wrong language or as nonsense (for example Georgian):** Whisper guessed the language from a short or quiet clip. Set *Language* in Settings to your language, such as `en`, instead of `auto`.
 - **The mic or screen does not work:** allow Sidenote under System Settings, Privacy & Security. An unsigned build can ask again after each rebuild.
 - **Answers are cut off or fail late in a long meeting:** the model's context is full. The Mac launcher sets 8192 tokens, so summaries use the last 12,000 characters of the transcript.
