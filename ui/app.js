@@ -162,20 +162,24 @@ const depth = () => document.querySelector("[name=depth]:checked").value;
 const pick = () => (depth() === "deep" ? [prefs.deep_model || prefs.fast_model, true] : [prefs.fast_model || prefs.deep_model, false]);
 
 // shortcut: a keyword test decides what is worth a lookup; use the model to decide if this misses too much.
-const factual = (q) => /\b(who|what|when|where|which|how (many|much|old|tall|far|long|big))\b|\b(latest|current|newest|record|won|president|price|population|capital)\b/i.test(q);
+const factual = (q) => /\b(who|what|when|where|which)('?s)?\b|\bhow (many|much|old|tall|far|long|big)\b|\b(latest|current|newest|record|won|president|ceo|founder|owner|price|population|capital)\b/i.test(q);
+console.assert(factual("whos the ceo of anthropic") && factual("whats the capital of Jordan") && !factual("Can we ship by Friday?"), "factual");
 // Wikipedia intros for factual questions, when Settings allows going online. A failed lookup just means no reference.
 const unchecked = (text) => /as of my training data/i.test(text);
 console.assert(unchecked("Joe Biden (as of my training data).") && !unchecked("Donald Trump, since January 2025."), "unchecked");
+// Without a lookup, a factual question gets a nudge to admit doubt: the small model invents names ("Claude Hauser").
+const FROM_MEMORY = "\n\n(No lookup: answer from memory. If you are not sure of a name, number or date, say you are not sure rather than guess.)";
 async function reference(q) {
-  if (!prefs.look_up || prefs.local_only || !factual(q)) return "";
+  if (!factual(q)) return "";
+  if (!prefs.look_up || prefs.local_only) return FROM_MEMORY;
   const was = $("status").textContent;
   $("status").textContent = "Checking Wikipedia";
   try {
     const text = await invoke("look_up", { question: q });
-    return text && `\n\nWikipedia reference, fetched today (newer than your memory):\n${text}`;
+    return text ? `\n\nWikipedia reference, fetched today (newer than your memory):\n${text}` : FROM_MEMORY;
   } catch (e) {
     console.warn("look_up", e);
-    return "";
+    return FROM_MEMORY;
   } finally {
     if ($("status").textContent === "Checking Wikipedia") $("status").textContent = was;
   }
@@ -209,7 +213,7 @@ const ask = guard(async () => {
   const ref = await reference(`${subject} ${q}`.trim());
   const context = (transcript.length ? `Conversation so far:\n${conversation()}\n\nQuestion: ${q}` : q) + ref;
   // With a fresh reference, earlier unchecked guesses are left out: the small model repeats its own past answer over the reference.
-  const earlier = chat.slice(-6).filter((m) => !(ref && m.role === "assistant" && unchecked(m.content)));
+  const earlier = chat.slice(-6).filter((m) => !(ref.includes("Wikipedia reference") && m.role === "assistant" && unchecked(m.content)));
   const text = await answer(row, model, [system("You answer the user's questions."), ...earlier, { role: "user", content: context }], think);
   if (text) chat.push({ role: "user", content: q }, { role: "assistant", content: text });
 });
@@ -223,7 +227,8 @@ const readScreen = guard(async () => {
   const prompt = q || "If the screen shows a question or a problem, solve it. Otherwise summarise what matters on it.";
   const text = await answer(row, prefs.vision_model, [
     system("You read the user's screen and help with it."),
-    { role: "user", content: [{ type: "text", text: transcript.length ? `${prompt}\n\nConversation so far:\n${recent(12)}` : prompt }, { type: "image_url", image_url: { url } }] },
+    // Picture first and the conversation marked as background: otherwise a question in the transcript wins over the screen.
+    { role: "user", content: [{ type: "image_url", image_url: { url } }, { type: "text", text: transcript.length ? `About this screenshot: ${prompt} Answer about the screenshot only; the conversation below is background.\n\nConversation so far:\n${recent(12)}` : prompt }] },
   ], depth() === "deep");
   if (text) chat.push({ role: "user", content: `(about a screenshot) ${prompt}` }, { role: "assistant", content: text });
 });
