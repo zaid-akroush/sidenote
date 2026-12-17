@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-f4a26b"></a>
+  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-f4a26b"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="https://github.com/zaid-akroush/sidenote/actions/workflows/build.yml"><img alt="Build status" src="https://github.com/zaid-akroush/sidenote/actions/workflows/build.yml/badge.svg"></a>
   <img alt="Windows and macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555">

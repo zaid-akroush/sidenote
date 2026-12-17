@@ -2,7 +2,7 @@
 
 All notable changes to Sidenote are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-17
 
 ### Added
 
@@ -33,5 +33,5 @@ First public release, for Windows 10 or later and macOS 14.6 or later on Apple s
 - Light and dark themes, text size, window opacity and any local model.
 - Results for 12 models tested in the real app, in [docs/MODELS.md](docs/MODELS.md).
 
-[Unreleased]: https://github.com/zaid-akroush/sidenote/compare/v1.0.0...HEAD
+[1.1.0]: https://github.com/zaid-akroush/sidenote/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zaid-akroush/sidenote/releases/tag/v1.0.0
