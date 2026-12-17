@@ -18,7 +18,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.2-f4a26b"></a>
+  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><img alt="Version 1.0.2" src="https://img.shields.io/badge/version-1.0.2-f4a26b"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="https://github.com/zaid-akroush/sidenote/actions/workflows/build.yml"><img alt="Build status" src="https://github.com/zaid-akroush/sidenote/actions/workflows/build.yml/badge.svg"></a>
   <img alt="Windows and macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555">
   <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-b7410e">
@@ -98,3 +99,7 @@ The shortcuts work in any app. On a Mac, press Cmd+Option instead of Ctrl+Alt.
 ## Credits
 
 The logo lettering is based on [Gochi Hand](https://fonts.google.com/specimen/Gochi+Hand) by Huerta Tipográfica, used under the SIL Open Font License 1.1.
+
+## License
+
+Sidenote is released under the [MIT License](LICENSE).
