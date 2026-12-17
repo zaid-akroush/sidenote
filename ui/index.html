@@ -27,6 +27,13 @@
 
 <main id="live">
   <div id="page" tabindex="0" aria-label="Conversation and answers">
+    <div id="setup" hidden>
+      <h1>Set up Sidenote</h1>
+      <p id="setup-text"></p>
+      <button type="button" id="setup-go" class="primary">Download and set up</button>
+      <progress id="setup-bar" max="1" value="0" hidden></progress>
+      <p id="setup-step" role="status"></p>
+    </div>
     <div id="empty">
       <h1>Nothing heard yet</h1>
       <p>Press Listen to follow a conversation, read the screen, or type a question. Answers appear beside the line they belong to.</p>

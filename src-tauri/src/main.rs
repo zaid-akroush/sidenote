@@ -1,5 +1,19 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod ai;
+#[cfg(windows)]
+mod setup;
+/// One-click setup is Windows only for now: whisper.cpp ships no prebuilt macOS speech server.
+#[cfg(not(windows))]
+mod setup {
+    #[tauri::command]
+    pub fn setup_plan() -> serde_json::Value {
+        serde_json::json!({ "unsupported": true })
+    }
+    #[tauri::command]
+    pub async fn run_setup() -> Result<String, String> {
+        Err("Setup runs on Windows only. See docs/SETUP.md.".into())
+    }
+}
 mod audio;
 
 use base64::Engine;
@@ -565,7 +579,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_settings, set_settings, list_models, ask, condense, look_up, stop_reply, set_listening, read_screen,
-            list_notes, save_note, delete_note, open_notes_folder, open_updates, list_folders, create_folder, rename_folder, delete_folder, move_note, hold_to_talk, hide_window, quit
+            list_notes, save_note, delete_note, open_notes_folder, open_updates, list_folders, create_folder, rename_folder, delete_folder, move_note, hold_to_talk, hide_window, quit,
+            setup::setup_plan, setup::run_setup
         ])
         .build(tauri::generate_context!())
         .expect("Sidenote could not start")
@@ -604,6 +619,13 @@ fn hidden(program: &str) -> std::process::Command {
 /// The script is looked for in the folders above the exe (a checkout's target\release, or an install
 /// beside a copy of the repo). Servers already listening are left alone. The script prints each id
 /// as soon as it starts that server, so quitting during startup still stops it.
+/// The launcher script in a checkout: the folders above the exe (target\release, or an install beside the repo).
+#[cfg(windows)]
+fn launcher() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    exe.ancestors().skip(1).take(4).map(|d| d.join("scripts").join("start.ps1")).find(|p| p.is_file())
+}
+
 #[cfg(windows)]
 fn start_servers(app: AppHandle) {
     use std::io::BufRead;
@@ -612,11 +634,14 @@ fn start_servers(app: AppHandle) {
     if up(8091) && up(8092) {
         return;
     }
-    let script = std::env::current_exe().ok().and_then(|exe| {
-        exe.ancestors().skip(1).take(4).map(|d| d.join("scripts").join("start.ps1")).find(|p| p.is_file())
-    });
-    let Some(script) = script else {
-        let _ = app.emit("problem", "The model servers are not running, and scripts\\start.ps1 was not found next to Sidenote. See docs/SETUP.md.");
+
+    // No launcher (an installed copy): use what one-click setup downloaded, or let the page offer it.
+    let Some(script) = launcher() else {
+        if setup::ready(&app) {
+            if let Err(e) = setup::start(&app) {
+                let _ = app.emit("problem", format!("Could not start the model servers: {e}"));
+            }
+        }
         return;
     };
     thread::spawn(move || {

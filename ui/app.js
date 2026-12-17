@@ -880,11 +880,17 @@ guard(async () => {
   syncLookUp();
   // Sidenote may have just started the model server itself, so give it up to 30 seconds to answer.
   let ids = await loadModels();
+  // Nothing installed and no launcher to start servers: offer setup now instead of waiting for them.
+  const plan = ids.length ? {} : await invoke("setup_plan").catch(() => ({ unsupported: true }));
+  if (!ids.length && !plan.unsupported && !plan.ready && !plan.launcher) return offerSetup(plan);
   for (let i = 0; !ids.length && i < 15; i++) {
     await new Promise((r) => setTimeout(r, 2000));
     ids = await loadModels();
   }
-  if (!ids.length) problem(`No model is available (${$("loaded").textContent}). Start the model server as docs/SETUP.md describes, then press Refresh list in Settings.`, true);
+  if (!ids.length) {
+    if (!plan.unsupported && !plan.ready) return offerSetup(plan);
+    problem(`No model is available (${$("loaded").textContent}). Start the model server as docs/SETUP.md describes, then press Refresh list in Settings.`, true);
+  }
   const warm = prefs.fast_model || prefs.deep_model;
   if (warm && ids.includes(warm)) warmUp(warm);
   // First run, or the server now has a different model: use what it offers.
@@ -895,3 +901,38 @@ guard(async () => {
     await invoke("set_settings", { settings: prefs });
   }
 })();
+
+// ---- first run ----
+// No servers and nothing installed: offer to download everything this computer can run, once.
+function offerSetup(plan) {
+  $("empty").hidden = true;
+  $("setup").hidden = false;
+  $("setup-text").textContent = `Sidenote runs its AI on this computer. Setup downloads the ${plan.items.join(", ")} (${plan.gb} GB) from GitHub and Hugging Face, ` +
+    `${plan.gpu ? "sized for your NVIDIA graphics card" : "sized to run on your processor"}. It takes a few minutes, once. After that, Sidenote works offline.`;
+  $("setup-go").onclick = guard(async () => {
+    $("setup-go").disabled = true;
+    $("setup-bar").hidden = false;
+    const progress = new Channel();
+    progress.onmessage = ({ name, share }) => {
+      $("setup-bar").value = share;
+      $("setup-step").textContent = `Downloading the ${name}, ${Math.round(share * 100)}%`;
+    };
+    try {
+      const model = await invoke("run_setup", { progress });
+      $("setup-step").textContent = "Starting the model";
+      for (const k of MODELS) prefs[k] = form.elements[k].value = model;
+      await invoke("set_settings", { settings: prefs });
+      let ids = [];
+      for (let i = 0; i < 30 && !ids.includes(model); i++) { await new Promise((r) => setTimeout(r, 2000)); ids = await loadModels(); }
+      drawPicker();
+      $("setup").hidden = true;
+      $("empty").hidden = false;
+      warmUp(model);
+    } catch (e) {
+      $("setup-go").disabled = false;
+      $("setup-go").textContent = "Try again";
+      $("setup-step").textContent = "";
+      throw e;
+    }
+  });
+}

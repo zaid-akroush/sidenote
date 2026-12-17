@@ -85,12 +85,12 @@ On Windows with an NVIDIA GPU, use the CUDA build of whisper.cpp (`whisper-bin-w
 | --- | --- |
 | [The `x64-setup.exe` installer](https://github.com/zaid-akroush/sidenote/releases/latest), or the portable `sidenote.exe` | [The `aarch64.dmg` disk image](https://github.com/zaid-akroush/sidenote/releases/latest) |
 
-The download holds only the app. Install the model server and the speech server with the [setup steps](docs/SETUP.md).
+On Windows, Sidenote downloads its servers and models the first time it opens (3.6 to 8.8 GB). On a Mac, install them with the [setup steps](docs/SETUP.md).
 
 ## Get started
 
-1. Install the model server, the speech server and a model once, as [Setup](docs/SETUP.md) describes for your system.
-2. Start Sidenote with the launcher from this repository: `Sidenote.cmd` on Windows, `Sidenote.command` on a Mac. The launcher starts the servers and stops them when you quit.
+1. **Windows:** install Sidenote and open it. It offers to download the model server, the speech server and the models that suit your computer, in one click. **macOS:** install them once, as [Setup](docs/SETUP.md) describes.
+2. Start Sidenote. It starts the servers and stops them when you quit. On a Mac, start it with `Sidenote.command` from this repository.
 3. Press **Listen** and join your call. Wear headphones, so the microphone hears only you.
 
 ### Shortcuts

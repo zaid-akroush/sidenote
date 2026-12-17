@@ -10,6 +10,17 @@ Sidenote is the app plus two local servers: a model server for answers (port 809
 
 Requires Windows 10 or later. A GPU with 8 GB of memory runs a 9B model; without one, pick a smaller model.
 
+### One-click setup
+
+Install Sidenote from the [latest release](https://github.com/zaid-akroush/sidenote/releases/latest) and open it. With no servers installed, it shows **Set up Sidenote** and lists what it will download:
+
+- With an NVIDIA GPU of 7 GB or more: the CUDA builds of llama.cpp (b13171) and whisper.cpp, [Ornith 1.5 9B](https://huggingface.co/ornith-ai/Ornith-1.5-9B-GGUF) and `ggml-large-v3-turbo-q5_0.bin`, 8.8 GB in all.
+- Otherwise: the CPU builds, [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) and `ggml-small-q5_1.bin`, 3.6 GB in all.
+
+The files go to `%APPDATA%\local.sidenote.desktop\runtime`. Sidenote starts the servers from there each time it opens and stops them when it quits. Delete that folder to set up again.
+
+The steps below are for choosing your own models or building from source.
+
 ### One-time setup
 
 1. Get the app: install `x64-setup.exe` from the [latest release](https://github.com/zaid-akroush/sidenote/releases/latest), or build it with `npx @tauri-apps/cli@2 build` (needs Rust, Node.js and the Visual Studio C++ build tools).
