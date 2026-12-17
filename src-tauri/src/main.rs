@@ -160,7 +160,14 @@ fn set_listening(handle: AppHandle, app: State<App>, on: bool) {
             let (tx, rx) = std::sync::mpsc::channel::<Vec<f32>>();
             let h = handle.clone();
             let worker = thread::spawn(move || {
-                for speech in rx {
+                while let Ok(mut speech) = rx.recv() {
+                    // Someone talking nonstop makes clips arrive faster than they are transcribed:
+                    // send the waiting ones together, so the transcript catches up instead of falling behind.
+                    while speech.len() < audio::MAX_BATCH {
+                        let Ok(next) = rx.try_recv() else { break };
+                        speech.extend(std::iter::repeat_n(0.0, audio::GAP));
+                        speech.extend(next);
+                    }
                     let s = h.state::<App>().settings.lock().unwrap().clone();
                     match tauri::async_runtime::block_on(ai::transcribe(&s, audio::wav(&speech))) {
                         Ok(t) if t.is_empty() => {}

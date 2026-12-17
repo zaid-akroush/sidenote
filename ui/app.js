@@ -359,17 +359,19 @@ function autoAnswer(row) {
   // A line soon after the last automatic answer's question, with the user silent since, finishes that
   // question ("So I'd like to hear about" ... "the hardest bug you fixed"): answer both together again.
   const lastMe = transcript.findLastIndex((t) => t.who === "me" && !t.echo);
-  const continues = lastAuto && said.length && said[0].at - lastAuto.lines.at(-1).at < 8000 && transcript.indexOf(lastAuto.lines[0]) > lastMe;
+  const continues = lastAuto && !lastAuto.joined && said.length && said[0].at - lastAuto.lines.at(-1).at < 8000 && transcript.indexOf(lastAuto.lines[0]) > lastMe;
   if (continues) said = [...lastAuto.lines, ...said];
   const lines = said.map((t) => t.text);
   const wanted = prefs.auto_answer === "every" || (prefs.auto_answer === "questions" && (lines.some(looksLikeQuestion) || looksLikeQuestion(lines.join(" "))));
   if (!wanted) return;
   // Wait for a pause, so a question cut in two is answered once, whole.
   answerTimer = setTimeout(() => {
-    if (busy && replying !== "suggest") return void autoAnswer(row); // the user's own question comes first, then this
+    // Let the answer being written finish, then answer what came after: restarting it on every line
+    // means a fast talker never gets a finished answer.
+    if (busy && (replying !== "suggest" || !continues)) return void autoAnswer(row);
     if (busy) { replyId++; invoke("stop_reply"); }
     if (continues) lastAuto.row.querySelectorAll(".answer").forEach((b) => b.remove());
-    lastAuto = { lines: said, row };
+    lastAuto = { lines: said, row, joined: continues }; // joined once at most, or nonstop talk restarts it forever
     suggest(row, said);
   }, 1200);
 }

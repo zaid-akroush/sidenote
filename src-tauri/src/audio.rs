@@ -6,9 +6,17 @@ use std::time::Duration;
 
 const RATE: usize = 16_000;
 const FRAME: usize = RATE * 30 / 1000;
-const END_SILENCE: usize = RATE * 7 / 10;
+// A pause this long ends an utterance.
+const END_SILENCE: usize = RATE / 2;
+// Past SOFT_LEN of speech, a breath this short ends it too, so a fast talker's words show up within seconds.
+const SOFT_LEN: usize = RATE * 4;
+const SHORT_PAUSE: usize = RATE * 15 / 100;
 const MIN_SPEECH: usize = RATE * 3 / 10;
-const MAX_LEN: usize = RATE * 15;
+const MAX_LEN: usize = RATE * 8;
+/// Clips waiting for transcription are joined up to this length (Whisper reads 30 seconds at a time),
+/// with a short silence between them so words at the joins stay apart.
+pub const MAX_BATCH: usize = RATE * 25;
+pub const GAP: usize = RATE / 5;
 // ponytail: fixed energy gate; raise it if a noisy room triggers it, or swap in a real VAD.
 const GATE: f32 = 0.006;
 
@@ -39,7 +47,10 @@ impl Segmenter {
                 // Keep a short lead-in so the first syllable is not clipped.
                 let extra = self.speech.len().saturating_sub(FRAME * 8);
                 self.speech.drain(..extra);
-            } else if self.silence >= END_SILENCE || self.speech.len() >= MAX_LEN {
+            } else if self.silence >= END_SILENCE
+                || (self.speech.len() >= SOFT_LEN && self.silence >= SHORT_PAUSE)
+                || self.speech.len() >= MAX_LEN
+            {
                 done.extend(self.flush());
             }
         }
@@ -205,6 +216,12 @@ mod tests {
         s.push(&tone(FRAME * 2));
         assert!(s.push(&vec![0.0; RATE]).is_empty());
         assert!(s.push(&tone(MAX_LEN + RATE)).len() == 1);
+        // Nonstop talk with only short breaths still comes out in pieces of a few seconds.
+        let mut s = Segmenter::default();
+        let breath = vec![0.0; SHORT_PAUSE + FRAME];
+        let talk: Vec<f32> = (0..6).flat_map(|_| [tone(RATE), breath.clone()].concat()).collect();
+        let cut = s.push(&talk);
+        assert!(cut.len() == 1 && cut[0].len() < MAX_LEN, "cut after about 4 s at a breath");
     }
 
     #[test]
