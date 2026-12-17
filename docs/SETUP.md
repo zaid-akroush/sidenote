@@ -15,10 +15,10 @@ Requires Windows 10 or later. A GPU with 8 GB of memory runs a 9B model; without
 1. Get the app: install `x64-setup.exe` from the [latest release](https://github.com/zaid-akroush/sidenote/releases/latest), or build it with `npx @tauri-apps/cli@2 build` (needs Rust, Node.js and the Visual Studio C++ build tools).
 2. Get this repository (clone it, or download it as a ZIP and unpack it). The launcher and the `local\` folder live here. Create `local\llama`, `local\whisper` and `local\models` inside it.
 3. Download a Windows build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) (tested: b13171; `win-cuda` for NVIDIA GPUs, `win-vulkan` for others, `win-cpu-x64` without a GPU) and unpack it into `local\llama\`.
-4. Download `whisper-bin-x64.zip` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases) and unpack it into `local\whisper\`.
+4. Download [whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases) and unpack it into `local\whisper\`: `whisper-bin-win-cuda-12.4.0-x64.zip` for NVIDIA GPUs (20 to 100 times faster), `whisper-bin-x64.zip` otherwise.
 5. Download the models into `local\models\`. The [model guide](MODELS.md) says which to pick. For a first run:
    - `Qwen3.5-9B-Q4_K_M.gguf` and `mmproj-F16.gguf` from [unsloth/Qwen3.5-9B-GGUF](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF), in their own subfolder such as `local\models\Qwen3.5-9B\`, so screen reading works.
-   - `ggml-small-q5_1.bin` from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)
+   - `ggml-large-v3-turbo-q5_0.bin` (NVIDIA GPU) or `ggml-small-q5_1.bin` (no GPU) from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)
 6. Optional: to name the models or set their options, copy `models.example.ini` to `models.ini` and edit the paths in it. Without `models.ini`, every model in `local\models\` is offered.
 
 ### Run

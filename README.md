@@ -54,6 +54,31 @@
 | --- | --- |
 | <img src=".github/screenshots/live-dark.png" alt="Live view in dark mode" width="380"> | <img src=".github/screenshots/live-light.png" alt="Live view in light mode" width="380"> |
 
+## System requirements
+
+Sidenote runs its models on your computer, so your hardware sets how fast answers arrive.
+
+| | Minimum | Recommended |
+|---|---|---|
+| **Windows** | 64-bit Windows 10, 16 GB RAM, a recent 6-core CPU (no GPU needed) | 16 GB RAM and an NVIDIA GPU with 8 GB of memory (RTX 3060 / 3070 or newer) |
+| **macOS** | Apple silicon (M1 or newer), 8 GB memory, macOS 14.6 | 16 GB memory or more |
+| **Disk** | 4 GB free | 10 GB free |
+| **Answer speed** | About 2 to 4 seconds (4B model on the CPU) | Under 2 seconds (9B model on the GPU) |
+
+Measured on an Intel Core i7-12650H laptop with an RTX 3070 Laptop GPU (8 GB) and on an 8 GB M1 Mac. With 8 GB of GPU memory, a 9B model and the speech model fit together with about 0.5 GB to spare; close other GPU-heavy apps such as games. On a Mac, the models share memory with everything else, so a model that is too big slows the whole machine down.
+
+## Recommended models
+
+Download the files into `local/models/` (see [Setup](docs/SETUP.md)). To read the screen, an answer model also needs its matching `mmproj` file from the same page.
+
+| Your computer | Answer model | Speech model |
+|---|---|---|
+| NVIDIA GPU, 8 GB or more | [Ornith 1.5 9B](https://huggingface.co/ornith-ai/Ornith-1.5-9B-GGUF) `Q4_K_M` (5.8 GB) and `mmproj-Ornith-1.5-9B-BF16.gguf` | [`ggml-large-v3-turbo-q5_0.bin`](https://huggingface.co/ggerganov/whisper.cpp) (0.6 GB) |
+| No GPU, 16 GB RAM, or a Mac with 16 GB | [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) `Q4_K_M` (2.7 GB) and `mmproj-F16.gguf` | [`ggml-small-q5_1.bin`](https://huggingface.co/ggerganov/whisper.cpp) (0.2 GB) |
+| Mac with 8 GB | [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) `Q4_K_M` (1.3 GB) and `mmproj-F16.gguf` | [`ggml-small-q5_1.bin`](https://huggingface.co/ggerganov/whisper.cpp) (0.2 GB) |
+
+On Windows with an NVIDIA GPU, use the CUDA build of whisper.cpp (`whisper-bin-win-cuda-12.4.0-x64.zip`): it transcribed each test sentence in about 0.1 s, against 1.6 to 11 s for the CPU build. The [model guide](docs/MODELS.md) has every model tested and how each did.
+
 ## Download
 
 | Windows 10 or later | macOS 14.6+ (Apple silicon) |

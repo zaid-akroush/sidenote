@@ -13,7 +13,8 @@ if (-not $Engine) {
   $Engine = @("$root\local\llama\llama-server.exe", (Get-Command llama-server -ErrorAction SilentlyContinue).Source) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 }
 if (-not $Speech) {
-  $Speech = @("$root\local\models\ggml-small-q5_1.bin", "$root\local\ggml-small-q5_1.bin") | Where-Object { Test-Path $_ } | Select-Object -First 1
+  # The larger model is more accurate and, on a GPU, just as fast; the small one suits CPU-only machines.
+  $Speech = @("$root\local\models\ggml-large-v3-turbo-q5_0.bin", "$root\local\models\ggml-small-q5_1.bin", "$root\local\ggml-small-q5_1.bin") | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 $whisper = (Get-ChildItem "$root\local\whisper" -Recurse -Filter whisper-server.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
 
