@@ -27,10 +27,8 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset=".github/screenshots/live-light.png">
-    <img src=".github/screenshots/live-dark.png" alt="Sidenote's Live view during a meeting: what the other person says on the left, a suggested answer beside each question on the right" width="760">
-  </picture>
+  <a href=".github/sidenote-launch.mp4"><img src=".github/demo.gif" alt="Sidenote during a call: the other person asks how to design a rate limiter, the question is tagged, a suggested answer streams in beside it, then the meeting appears as a note" width="760"></a>
+  <br><sub><a href=".github/sidenote-launch.mp4">Watch the 20-second video with sound</a></sub>
 </p>
 
 ## Features
