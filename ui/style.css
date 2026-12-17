@@ -2,14 +2,14 @@
 :root {
   --solid: 94%;
   --scale: 1; /* Text size from Settings; every font size and line height is multiplied by it. */
-  /* One neutral ramp with a trace of green; the peach accent comes from the logo. */
-  --ground: oklch(0.225 0.006 160 / var(--solid)); --deep: oklch(0.185 0.006 160 / var(--solid)); --ink: oklch(0.185 0.006 160);
-  --raise: oklch(0.275 0.007 160 / calc(var(--solid) + 6%)); --hover: oklch(0.32 0.008 160 / calc(var(--solid) + 6%));
-  --line: oklch(0.95 0.01 160 / 0.09);
-  --text: oklch(0.95 0.006 120); --soft: oklch(0.76 0.01 160); --muted: oklch(0.62 0.01 160);
+  /* Black, neutral greys; the peach accent comes from the logo. */
+  --ground: oklch(0.13 0 0 / var(--solid)); --deep: oklch(0.09 0 0 / var(--solid)); --ink: oklch(0.09 0 0);
+  --raise: oklch(0.2 0 0 / calc(var(--solid) + 6%)); --hover: oklch(0.25 0 0 / calc(var(--solid) + 6%));
+  --line: oklch(1 0 0 / 0.09);
+  --text: oklch(0.96 0 0); --soft: oklch(0.76 0 0); --muted: oklch(0.6 0 0);
   --warm: oklch(0.82 0.105 58); --warm-ink: oklch(0.24 0.04 50); --bad: oklch(0.78 0.1 25);
   --warm-text: var(--warm); --bad-bg: oklch(0.3 0.06 25); --primary-hover: oklch(0.88 0.008 120);
-  --tint: oklch(1 0 0 / 0.03); --tint-strong: oklch(1 0 0 / 0.08); --line-hover: oklch(0.95 0.01 160 / 0.16);
+  --tint: oklch(1 0 0 / 0.03); --tint-strong: oklch(1 0 0 / 0.08); --line-hover: oklch(1 0 0 / 0.16);
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: dark; accent-color: var(--warm); caret-color: var(--warm);
   font: 400 calc(14px * var(--scale))/1.5 Hanken, sans-serif; scrollbar-color: var(--raise) transparent; scrollbar-width: thin;
