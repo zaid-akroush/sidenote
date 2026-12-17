@@ -83,7 +83,7 @@ On Windows with an NVIDIA GPU, use the CUDA build of whisper.cpp (`whisper-bin-w
 
 | Windows 10 or later | macOS 14.6+ (Apple silicon) |
 | --- | --- |
-| [The `x64-setup.exe` installer](https://github.com/zaid-akroush/sidenote/releases/latest), or the portable `sidenote.exe` | [The `aarch64.dmg` disk image](https://github.com/zaid-akroush/sidenote/releases/latest) |
+| [The `x64-setup.exe` installer](https://github.com/zaid-akroush/sidenote/releases/latest), or the portable `sidenote.exe` | [The `aarch64.dmg` disk image](https://github.com/zaid-akroush/sidenote/releases/tag/v1.0.1) (1.0.1 for now) |
 
 On Windows, Sidenote downloads its servers and models the first time it opens (3.6 to 8.8 GB). On a Mac, install them with the [setup steps](docs/SETUP.md).
 
@@ -112,6 +112,7 @@ The shortcuts work in any app. On a Mac, press Cmd+Option instead of Ctrl+Alt.
 | [Setup](docs/SETUP.md) | Installing, building and starting Sidenote on Windows and macOS |
 | [User guide](docs/GUIDE.md) | The window, the actions, using it in a conversation, troubleshooting |
 | [Models](docs/MODELS.md) | Which local models to run for your amount of memory |
+| [Changelog](CHANGELOG.md) | What changed in each release |
 
 ## Limits
 
