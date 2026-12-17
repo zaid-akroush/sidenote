@@ -908,7 +908,7 @@ function offerSetup(plan) {
   $("empty").hidden = true;
   $("setup").hidden = false;
   $("setup-text").textContent = `Sidenote runs its AI on this computer. Setup downloads the ${plan.items.join(", ")} (${plan.gb} GB) from GitHub and Hugging Face, ` +
-    `${plan.gpu ? "sized for your NVIDIA graphics card" : "sized to run on your processor"}. It takes a few minutes, once. After that, Sidenote works offline.`;
+    `${plan.sized}. It takes a few minutes, once. After that, Sidenote works offline.`;
   $("setup-go").onclick = guard(async () => {
     $("setup-go").disabled = true;
     $("setup-bar").hidden = false;

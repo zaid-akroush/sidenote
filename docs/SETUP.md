@@ -1,6 +1,6 @@
 # Setup
 
-Sidenote is the app plus two local servers: a model server for answers (port 8091) and a speech server for transcription (port 8092). The launcher in this repository starts both. The release download holds only the app.
+Sidenote is the app plus two local servers: a model server for answers (port 8091) and a speech server for transcription (port 8092). On first run the app offers to download what it needs and then starts both servers itself. The launcher in this repository is for choosing your own models.
 
 - [Windows](#windows)
 - [macOS](#macos)
@@ -42,11 +42,26 @@ Run `Sidenote.cmd`. It starts both servers, opens the app, and stops the servers
 
 Requires macOS 14.6 or later on Apple silicon.
 
+### One-click setup
+
+1. Install Sidenote from the [latest release](https://github.com/zaid-akroush/sidenote/releases/latest) `.dmg` by dragging it to Applications.
+2. Open it. The app is not notarized by Apple, so the first time macOS says *"Sidenote.app" Not Opened*. Click **Done**, open System Settings › Privacy & Security, scroll down, click **Open Anyway** next to the Sidenote message and confirm with your password. (Or run `xattr -dr com.apple.quarantine /Applications/Sidenote.app` once in Terminal.)
+3. Sidenote shows **Set up Sidenote** and lists what it will download:
+   - With 8 GB of memory: llama.cpp (b13171), [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) and `ggml-small-q5_1.bin`, 2.2 GB in all.
+   - With 16 GB or more: llama.cpp, [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) and `ggml-small-q5_1.bin`, 3.6 GB in all.
+
+   The speech server (whisper.cpp v1.9.6, built with Metal) ships inside the app. The files go to `~/Library/Application Support/local.sidenote.desktop/runtime`. Sidenote starts the servers from there each time it opens and stops them when it quits. Delete that folder to set up again.
+4. Allow the microphone, and system audio and screen recording when you first use Listen and Read screen. macOS may also ask whether Sidenote may *bypass the system private window picker*: click **Allow**, or Read screen sees only the wallpaper.
+
+After an update, macOS can still show Sidenote as allowed under Screen & System Audio Recording while blocking the new version. Remove it there with the minus button and press Read screen again.
+
+The steps below are for choosing your own models or building from source.
+
 ### One-time setup
 
-1. Install the app from the [latest release](https://github.com/zaid-akroush/sidenote/releases/latest) `.dmg` and get this repository for its launcher. Or install Rust and Xcode and build the app: `npx @tauri-apps/cli@2 build --bundles app`. If you have an Apple Development certificate (`security find-identity -v -p codesigning`), build with `APPLE_SIGNING_IDENTITY="Apple Development"` in front: macOS then remembers the microphone, system audio and screen permissions across rebuilds instead of asking again.
+1. Install the app from the [latest release](https://github.com/zaid-akroush/sidenote/releases/latest) `.dmg` and get this repository for its launcher. Or install Rust, Xcode and `cmake` and build the app: `sh scripts/build-whisper.sh && npx @tauri-apps/cli@2 build --bundles app`. If you have an Apple Development certificate (`security find-identity -v -p codesigning`), build with `APPLE_SIGNING_IDENTITY="Apple Development"` in front: macOS then remembers the microphone, system audio and screen permissions across rebuilds instead of asking again.
 2. Download the `macos-arm64` build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) (tested: b13171) and unpack it into `local/llama/`.
-3. Build `whisper-server` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (tested: v1.9.6) with `-DBUILD_SHARED_LIBS=OFF -DGGML_METAL_EMBED_LIBRARY=ON`, and copy it to `local/whisper/`.
+3. Build `whisper-server`: `sh scripts/build-whisper.sh` (needs `cmake` and the Xcode command line tools) puts it in `src-tauri/binaries/`, where an app build picks it up. Copy it to `local/whisper/whisper-server` for the launcher.
 4. Download the models into `local/models/`. The [model guide](MODELS.md) says which to pick. For a first run on an 8 GB Mac:
    - `Qwen3.5-2B-Q4_K_M.gguf` and `mmproj-F16.gguf` from [unsloth/Qwen3.5-2B-GGUF](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF), in their own subfolder such as `local/models/Qwen3.5-2B/`, so screen reading works.
    - `ggml-small-q5_1.bin` from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)

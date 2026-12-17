@@ -11,7 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><b>Download</b></a> ·
+  <b>Download for <a href="https://github.com/zaid-akroush/sidenote/releases/latest">Windows</a> or <a href="https://github.com/zaid-akroush/sidenote/releases/latest">macOS</a></b> (Apple silicon). It sets itself up on first run.
+</p>
+
+<p align="center">
+  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><b>Releases</b></a> ·
   <a href="docs/SETUP.md">Setup</a> ·
   <a href="docs/GUIDE.md">User guide</a> ·
   <a href="docs/MODELS.md">Models</a>
@@ -85,12 +89,12 @@ On Windows with an NVIDIA GPU, use the CUDA build of whisper.cpp (`whisper-bin-w
 | --- | --- |
 | [The `x64-setup.exe` installer](https://github.com/zaid-akroush/sidenote/releases/latest), or the portable `sidenote.exe` | [The `aarch64.dmg` disk image](https://github.com/zaid-akroush/sidenote/releases/latest) |
 
-On Windows, Sidenote downloads its servers and models the first time it opens (3.6 to 8.8 GB). On a Mac, install them with the [setup steps](docs/SETUP.md).
+Sidenote downloads its model server and models the first time it opens: 3.6 to 8.8 GB on Windows, 2.2 to 3.6 GB on a Mac. On a Mac, the first open needs **Open Anyway** in System Settings › Privacy & Security, because the app is not notarized ([details](docs/SETUP.md#macos)).
 
 ## Get started
 
-1. **Windows:** install Sidenote and open it. It offers to download the model server, the speech server and the models that suit your computer, in one click. **macOS:** install them once, as [Setup](docs/SETUP.md) describes.
-2. Start Sidenote. It starts the servers and stops them when you quit. On a Mac, start it with `Sidenote.command` from this repository.
+1. Install Sidenote and open it. It offers to download the model server and the models that suit your computer, in one click.
+2. From then on, Sidenote starts the servers when it opens and stops them when you quit.
 3. Press **Listen** and join your call. Wear headphones, so the microphone hears only you.
 
 ### Shortcuts

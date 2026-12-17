@@ -1,9 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod ai;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod setup;
-/// One-click setup is Windows only for now: whisper.cpp ships no prebuilt macOS speech server.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 mod setup {
     #[tauri::command]
     pub fn setup_plan() -> serde_json::Value {
@@ -11,7 +10,7 @@ mod setup {
     }
     #[tauri::command]
     pub async fn run_setup() -> Result<String, String> {
-        Err("Setup runs on Windows only. See docs/SETUP.md.".into())
+        Err("Setup runs on Windows and macOS only. See docs/SETUP.md.".into())
     }
 }
 mod audio;
@@ -271,7 +270,7 @@ async fn read_screen(window: WebviewWindow) -> Res<String> {
         }
         if !unsafe { CGPreflightScreenCaptureAccess() } {
             unsafe { CGRequestScreenCaptureAccess() };
-            return Err("Sidenote may not see your screen yet. Allow it in System Settings, Privacy & Security, Screen & System Audio Recording, then quit and reopen Sidenote.".into());
+            return Err("Sidenote may not see your screen yet. Allow it in System Settings, Privacy & Security, Screen & System Audio Recording, then quit and reopen Sidenote. If it is already on there, it belongs to an earlier version: remove it with the minus button and press Read screen again.".into());
         }
     }
     let pos = window.outer_position().map_err(text)?;
@@ -556,7 +555,7 @@ fn main() {
             }
         })
         .setup(|app| {
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             start_servers(app.handle().clone());
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -603,10 +602,13 @@ fn main() {
             if let tauri::RunEvent::Reopen { .. } = event {
                 show_window(app);
             }
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             if let tauri::RunEvent::Exit = event {
                 for pid in app.state::<Servers>().0.lock().unwrap().iter() {
+                    #[cfg(windows)]
                     let _ = hidden("taskkill").args(["/F", "/PID", pid]).status();
+                    #[cfg(target_os = "macos")]
+                    let _ = hidden("kill").arg(pid).status();
                 }
             }
             #[cfg(not(any(target_os = "macos", windows)))]
@@ -615,9 +617,31 @@ fn main() {
 }
 
 /// Process ids of the model and speech servers this app started, stopped when it quits.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[derive(Default)]
 struct Servers(Mutex<Vec<String>>);
+
+#[cfg(target_os = "macos")]
+fn hidden(program: &str) -> std::process::Command {
+    std::process::Command::new(program)
+}
+
+/// The Mac launcher (scripts/start.sh) starts the servers before the app, so the app never needs it.
+#[cfg(target_os = "macos")]
+fn launcher() -> Option<PathBuf> {
+    None
+}
+
+/// No launcher on a Mac: start what one-click setup downloaded, or let the page offer it.
+#[cfg(target_os = "macos")]
+fn start_servers(app: AppHandle) {
+    app.manage(Servers::default());
+    if setup::ready(&app) {
+        if let Err(e) = setup::start(&app) {
+            let _ = app.emit("problem", format!("Could not start the model servers: {e}"));
+        }
+    }
+}
 
 #[cfg(windows)]
 fn hidden(program: &str) -> std::process::Command {

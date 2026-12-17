@@ -11,6 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: cargo test --release
         working-directory: src-tauri
+      # The Mac app carries its own speech server: whisper.cpp ships no macOS build.
+      - if: runner.os == 'macOS'
+        run: sh scripts/build-whisper.sh
       - run: npx --yes @tauri-apps/cli@2 build
       - uses: actions/upload-artifact@v4
         with:

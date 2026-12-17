@@ -2,6 +2,18 @@
 
 All notable changes to Sidenote are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- One-click setup on macOS. With 8 GB of memory Sidenote downloads llama.cpp, Qwen3.5 2B and the `small` speech model (2.2 GB); with 16 GB or more, Qwen3.5 4B instead (3.6 GB). The Mac app now carries its own speech server (whisper.cpp v1.9.6 with Metal), so nothing needs building.
+- `scripts/build-whisper.sh` builds that speech server for the app bundle.
+
+### Fixed
+
+- The screen permission message now says what to do when macOS still lists an earlier version of Sidenote as allowed.
+- Setup notes for the first open of the unnotarized Mac app (Open Anyway) and the "bypass the private window picker" prompt.
+
 ## [1.0.0] - 2026-12-17
 
 First public release, for Windows 10 or later and macOS 14.6 or later on Apple silicon.
@@ -21,4 +33,5 @@ First public release, for Windows 10 or later and macOS 14.6 or later on Apple s
 - Light and dark themes, text size, window opacity and any local model.
 - Results for 12 models tested in the real app, in [docs/MODELS.md](docs/MODELS.md).
 
+[Unreleased]: https://github.com/zaid-akroush/sidenote/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/zaid-akroush/sidenote/releases/tag/v1.0.0
