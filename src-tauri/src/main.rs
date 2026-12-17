@@ -304,6 +304,10 @@ async fn read_screen(window: WebviewWindow) -> Res<String> {
     .map_err(text)?;
     if shown {
         let _ = window.show();
+        if window.state::<App>().settings.lock().unwrap().hide_from_capture {
+            let _ = window.set_content_protected(false);
+            let _ = window.set_content_protected(true);
+        }
     }
     shot
 }
@@ -541,6 +545,14 @@ fn main() {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
+            }
+            // Windows can lose the capture exclusion when the window is shown or focused again, and then
+            // screen shares draw a black box where it sits. Setting it afresh keeps the window out of them.
+            if let tauri::WindowEvent::Focused(_) = event {
+                if window.state::<App>().settings.lock().unwrap().hide_from_capture {
+                    let _ = window.set_content_protected(false);
+                    let _ = window.set_content_protected(true);
+                }
             }
         })
         .setup(|app| {
