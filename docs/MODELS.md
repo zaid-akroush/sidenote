@@ -67,6 +67,33 @@ Tested with six spoken technical sentences. On Windows, the CUDA build of whispe
 
 Sidenote transcribes English only for now.
 
+## Speed-ups tried for weak computers
+
+Measured on an 8 GB Apple M1 in December 2026, llama.cpp b13171. None of these is used yet: each one either did not help or helped too little for what it would cost.
+
+**Model server options.** A replay of a meeting the way Sidenote asks: the same system prompt, the last 30 lines and a new question each turn, 12 turns, Qwen3.5 2B `Q4_K_M`, 8192 context.
+
+| Options | Metal: time per answer | CPU only: time per answer |
+| --- | --- | --- |
+| Default | 2.45 s | 7.6 s |
+| `-ctk q8_0 -ctv q8_0` | 2.43 s | 8.0 s |
+| `--cache-reuse 256` | 2.42 s | 8.1 s |
+| Both | 2.53 s | not run |
+| `--checkpoint-min-step 64` | 2.63 s | 8.3 s |
+
+Almost all of the time goes to reading the prompt again: about 1,000 tokens each turn. Qwen3.5 models are hybrid (part attention, part recurrent), and llama.cpp cannot shift a recurrent state, so `--cache-reuse` never applies. Only the 83-token system prompt was reused. While the conversation was still growing, up to 550 tokens of the previous prompt were reused, but only from the last checkpoint. The q8 cache saves little because only a quarter of the layers keep a KV cache, and memory use did not change measurably (1.6 to 2.0 GB either way, within noise). What would help on a slow computer is a prompt whose start changes less often, for example moving the 30-line window forward 10 lines at a time.
+
+**Speech models on the CPU.** Six spoken technical sentences (CAP theorem, p99, gRPC, Kubernetes, TCP and UDP, Postgres), made with macOS `say` (clean audio, so real calls will do worse), 4 threads, model already loaded:
+
+| Model | Size | Time per sentence | Mistakes |
+| --- | --- | --- | --- |
+| whisper.cpp `ggml-small-q5_1.bin` (now used) | 190 MB | 0.98 s | 2: "page 99", "post-Gur's" |
+| [Parakeet TDT 0.6B v2](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) `int8`, sherpa-onnx 2.0.4 | 630 MB | 0.48 s | 2: "page 99", "Postgers" |
+| Moonshine base `en`, quantized | 140 MB | 0.11 s | 4: "CAT theorem", "went up to", "page 99", "post-Gir's" |
+| Moonshine tiny `en`, quantized | 40 MB | 0.06 s | 5, including "Qubar Nitz" for Kubernetes |
+
+Parakeet is twice as fast as whisper `small` and as accurate. Moonshine is much faster but makes more mistakes. Whisper `small` already keeps up with speech on a CPU (about 1.6 s per sentence on the Windows laptop above), and answers wait on the model server, not on speech. sherpa-onnx also has no server that speaks the OpenAI transcription API Sidenote uses. So the gain is not worth a second speech engine and a download more than three times the size. Parakeet is the one to add if speech ever becomes the slow part.
+
 ## Choosing your own
 
 - Any model that `llama-server` can load and that follows chat instructions should work.
