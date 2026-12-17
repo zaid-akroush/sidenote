@@ -1,6 +1,6 @@
 name: build
 on:
-  push: { branches: ['**'], tags: ['v*'] }
+  push: { tags: ['v*'] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
