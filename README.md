@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-f4a26b"></a>
+  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.2-f4a26b"></a>
   <a href="https://github.com/zaid-akroush/sidenote/actions/workflows/build.yml"><img alt="Build status" src="https://github.com/zaid-akroush/sidenote/actions/workflows/build.yml/badge.svg"></a>
   <img alt="Windows and macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555">
   <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-b7410e">
@@ -66,7 +66,7 @@ The download holds only the app. Install the model server and the speech server 
 ## Get started
 
 1. Install the model server, the speech server and a model once, as [Setup](docs/SETUP.md) describes for your system.
-2. Start Sidenote. On Windows, run `sidenote.exe` or `Sidenote.cmd`. On a Mac, run `Sidenote.command`. Sidenote starts the servers, and stops them when you quit.
+2. Start Sidenote with the launcher from this repository: `Sidenote.cmd` on Windows, `Sidenote.command` on a Mac. The launcher starts the servers and stops them when you quit.
 3. Press **Listen** and join your call. Wear headphones, so the microphone hears only you.
 
 ### Shortcuts

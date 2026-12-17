@@ -14,12 +14,14 @@ let replyId = 0;
 
 // ---- shared ----
 let problemTimer;
-function problem(message) {
+// A message that needs the user to act stays until clicked; others go after 9 seconds.
+function problem(message, stay = false) {
   $("problem").textContent = String(message);
   $("problem").hidden = false;
   clearTimeout(problemTimer);
-  problemTimer = setTimeout(() => ($("problem").hidden = true), 9000);
+  if (!stay) problemTimer = setTimeout(() => ($("problem").hidden = true), 9000);
 }
+$("problem").onclick = () => ($("problem").hidden = true);
 const guard = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { problem(e); } };
 
 function show(view) {
@@ -337,10 +339,14 @@ listen("heard", ({ payload }) => {
   row.classList.toggle("echo", !!payload.echo);
   row.querySelector(".heard").classList.toggle("question", looksLikeQuestion(payload.text));
   transcript.push({ ...payload, at: now, row });
-  if (session) writeNote(session.note, `# Conversation\n\n## Transcript\n\n${written()}\n`).catch(problem);
+  if (session) { clearTimeout(session.timer); session.timer = setTimeout(saveTranscript, 2000); }
   condense();
   if (payload.who === "them") autoAnswer(row);
 });
+// Writes go one after another, so an older, shorter transcript never lands after a newer one.
+let saving = Promise.resolve();
+const queueWrite = (note, text) => (saving = saving.then(() => writeNote(note, text)).catch(problem));
+const saveTranscript = () => session && queueWrite(session.note, `# Conversation\n\n## Transcript\n\n${written()}\n`);
 // The other person's lines since the user last spoke.
 // Lines already answered stay answered, even when the user's reply was only an echo of the speakers.
 let answeredUpTo = 0;
@@ -360,7 +366,7 @@ function autoAnswer(row) {
   if (!wanted) return;
   // Wait for a pause, so a question cut in two is answered once, whole.
   answerTimer = setTimeout(() => {
-    if (busy && replying !== "suggest") return; // the user's own question comes first
+    if (busy && replying !== "suggest") return void autoAnswer(row); // the user's own question comes first, then this
     if (busy) { replyId++; invoke("stop_reply"); }
     if (continues) lastAuto.row.querySelectorAll(".answer").forEach((b) => b.remove());
     lastAuto = { lines: said, row };
@@ -419,26 +425,20 @@ async function finishSession() {
   const said = conversation(Infinity);
   if (!transcript.length) return void ($("status").textContent = "");
   const raw = written();
+  clearTimeout(session.timer);
+  await queueWrite(note, `# Conversation\n\n## Transcript\n\n${raw}\n`);
   const model = prefs.fast_model || prefs.deep_model;
   if (model && said) {
     $("status").textContent = "Transcript saved, writing the summary";
-    let summary = "";
-    const onText = new Channel();
-    onText.onmessage = (t) => (summary += t);
-    const id = ++replyId;
-    busy = true;
-    try {
-      await invoke("ask", { model, think: false, onText, messages: [
-        system("Turn this transcript into notes. First line: a title of at most 8 words, without markup. Then the key points, decisions and follow-ups as short '- ' lines. Use only what was said."),
-        // ponytail: keeps the last 12k characters to fit the 8192-token macOS context; summarise in parts if sessions outgrow that.
-        { role: "user", content: said.slice(-12000) },
-      ] });
-    } finally {
-      if (id === replyId) busy = false;
-    }
-    if (id === replyId && summary.trim()) {
+    // Not "ask": a question typed meanwhile would cancel the summary.
+    const summary = await invoke("condense", { model, messages: [
+      system("Turn this transcript into notes. First line: a title of at most 8 words, without markup. Then the key points, decisions and follow-ups as short '- ' lines. Use only what was said."),
+      // ponytail: keeps the last 12k characters to fit the 8192-token macOS context; summarise in parts if sessions outgrow that.
+      { role: "user", content: said.slice(-12000) },
+    ] }).catch((e) => { problem(`No summary: ${e}`); return ""; });
+    if (summary.trim()) {
       const [title, ...rest] = unfence(summary).split("\n");
-      await writeNote(note, `# ${plainTitle(title)}\n\n${rest.join("\n").trim()}\n\n## Transcript\n\n${raw}\n`);
+      await queueWrite(note, `# ${plainTitle(title)}\n\n${rest.join("\n").trim()}\n\n## Transcript\n\n${raw}\n`);
     }
   }
   $("status").textContent = "Note saved";
@@ -484,7 +484,19 @@ $("model").onchange = guard(async () => {
   const k = depthModel();
   prefs[k] = form.elements[k].value = $("model").value;
   await invoke("set_settings", { settings: prefs });
+  if (prefs[k]) warmUp(prefs[k]);
 });
+// The server loads a model on its first request, which takes seconds: do it on picking, not on the first question.
+function warmUp(model) {
+  $("status").textContent = "Loading the model";
+  invoke("condense", { model, messages: [{ role: "user", content: "Reply with OK." }] })
+    .then(() => "Model ready", (e) => (problem(`Could not load ${model}: ${e}`), ""))
+    .then((done) => {
+      if ($("status").textContent !== "Loading the model") return;
+      $("status").textContent = done;
+      setTimeout(() => { if ($("status").textContent === done) $("status").textContent = ""; }, 3000);
+    });
+}
 
 // ---- notes ----
 let notes = [];
@@ -870,13 +882,9 @@ guard(async () => {
     await new Promise((r) => setTimeout(r, 2000));
     ids = await loadModels();
   }
-  // The server loads a model on its first request, which takes seconds: do that now, not on the first question.
+  if (!ids.length) problem(`No model is available (${$("loaded").textContent}). Start the model server as docs/SETUP.md describes, then press Refresh list in Settings.`, true);
   const warm = prefs.fast_model || prefs.deep_model;
-  if (warm && ids.includes(warm)) {
-    $("status").textContent = "Loading the model";
-    invoke("condense", { model: warm, messages: [{ role: "user", content: "Reply with OK." }] }).catch(() => {})
-      .finally(() => { if ($("status").textContent === "Loading the model") $("status").textContent = ""; });
-  }
+  if (warm && ids.includes(warm)) warmUp(warm);
   // First run, or the server now has a different model: use what it offers.
   const stale = ids.length ? MODELS.filter((k) => !ids.includes(prefs[k])) : [];
   if (stale.length) {

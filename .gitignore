@@ -3,3 +3,4 @@ src-tauri/gen/
 local/
 graphify-out/
 .gstack/
+models.ini

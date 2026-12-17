@@ -9,6 +9,7 @@ models=${1:-$(plutil -extract models_dir raw -o - "$settings" 2>/dev/null || tru
 models=${models:-$root/local/models}
 speech=${2:-$root/local/models/ggml-small-q5_1.bin}
 app=${3:-$root/src-tauri/target/release/bundle/macos/Sidenote.app}
+[ -e "$app" ] || [ -n "${3:-}" ] || app=/Applications/Sidenote.app
 for f in "$speech" "$app"; do [ -e "$f" ] || { echo "Missing $f (see docs/SETUP.md)"; exit 1; }; done
 find "$models" -name '*.gguf' ! -name 'mmproj*' 2>/dev/null | grep -q . || { echo "No .gguf model in $models (see docs/MODELS.md)"; exit 1; }
 pids=

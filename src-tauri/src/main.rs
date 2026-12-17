@@ -594,24 +594,54 @@ fn hidden(program: &str) -> std::process::Command {
 }
 
 /// Starts the servers with the launcher script, so the exe runs on its own without Sidenote.cmd.
-/// Servers already listening are left alone, and the script prints only the ids of those it starts.
-// ponytail: script path is fixed at build time, so the exe works only from this checkout.
+/// The script is looked for in the folders above the exe (a checkout's target\release, or an install
+/// beside a copy of the repo). Servers already listening are left alone. The script prints each id
+/// as soon as it starts that server, so quitting during startup still stops it.
 #[cfg(windows)]
 fn start_servers(app: AppHandle) {
+    use std::io::BufRead;
     app.manage(Servers::default());
-    let script = concat!(env!("CARGO_MANIFEST_DIR"), "\\..\\scripts\\start.ps1");
-    std::thread::spawn(move || {
-        let out = hidden("powershell")
-            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-ServersOnly"])
-            .output();
-        match out {
-            Ok(o) => {
-                let ids = String::from_utf8_lossy(&o.stdout).split_whitespace().map(String::from).collect();
-                *app.state::<Servers>().0.lock().unwrap() = ids;
-            }
+    let up = |port| std::net::TcpStream::connect(("127.0.0.1", port)).is_ok();
+    if up(8091) && up(8092) {
+        return;
+    }
+    let script = std::env::current_exe().ok().and_then(|exe| {
+        exe.ancestors().skip(1).take(4).map(|d| d.join("scripts").join("start.ps1")).find(|p| p.is_file())
+    });
+    let Some(script) = script else {
+        let _ = app.emit("problem", "The model servers are not running, and scripts\\start.ps1 was not found next to Sidenote. See docs/SETUP.md.");
+        return;
+    };
+    thread::spawn(move || {
+        let child = hidden("powershell")
+            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+            .arg(&script)
+            .arg("-ServersOnly")
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn();
+        let mut child = match child {
+            Ok(c) => c,
             Err(e) => {
                 let _ = app.emit("problem", format!("Could not start the model servers: {e}"));
+                return;
             }
+        };
+        if let Some(out) = child.stdout.take() {
+            for id in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+                let id = id.trim().to_string();
+                if !id.is_empty() {
+                    app.state::<Servers>().0.lock().unwrap().push(id);
+                }
+            }
+        }
+        let mut err = String::new();
+        if let Some(mut e) = child.stderr.take() {
+            let _ = std::io::Read::read_to_string(&mut e, &mut err);
+        }
+        let _ = child.wait();
+        if !err.trim().is_empty() {
+            let _ = app.emit("problem", format!("Could not start the model servers: {}", err.trim()));
         }
     });
 }

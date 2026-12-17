@@ -1,6 +1,6 @@
 # Setup
 
-Sidenote is the app plus two local servers: a model server for answers (port 8091) and a speech server for transcription (port 8092). The launcher starts both.
+Sidenote is the app plus two local servers: a model server for answers (port 8091) and a speech server for transcription (port 8092). The launcher in this repository starts both. The release download holds only the app.
 
 - [Windows](#windows)
 - [macOS](#macos)
@@ -8,11 +8,24 @@ Sidenote is the app plus two local servers: a model server for answers (port 809
 
 ## Windows
 
-1. Build the app: `npx @tauri-apps/cli@2 build`. Rust is expected in `D:\rust`; set `RUSTUP_HOME` and `CARGO_HOME` to its subfolders.
-2. Edit `models.ini` to choose which models the app offers. Ornith 1.5 9B is the default.
-3. Run `Sidenote.cmd`, or `src-tauri\target\release\sidenote.exe`, which starts the servers itself.
+Requires Windows 10 or later. A GPU with 8 GB of memory runs a 9B model; without one, pick a smaller model.
 
-The launcher starts both servers, opens the app and stops the servers when the app quits. Pick a model beside Fast or Deep, or in Settings.
+### One-time setup
+
+1. Get the app: install `x64-setup.exe` from the [latest release](https://github.com/zaid-akroush/sidenote/releases/latest), or build it with `npx @tauri-apps/cli@2 build` (needs Rust, Node.js and the Visual Studio C++ build tools).
+2. Get this repository (clone it, or download it as a ZIP and unpack it). The launcher and the `local\` folder live here. Create `local\llama`, `local\whisper` and `local\models` inside it.
+3. Download a Windows build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) (tested: b13171; `win-cuda` for NVIDIA GPUs, `win-vulkan` for others, `win-cpu-x64` without a GPU) and unpack it into `local\llama\`.
+4. Download `whisper-bin-x64.zip` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases) and unpack it into `local\whisper\`.
+5. Download the models into `local\models\`. The [model guide](MODELS.md) says which to pick. For a first run:
+   - `Qwen3.5-9B-Q4_K_M.gguf` and `mmproj-F16.gguf` from [unsloth/Qwen3.5-9B-GGUF](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF), in their own subfolder such as `local\models\Qwen3.5-9B\`, so screen reading works.
+   - `ggml-small-q5_1.bin` from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)
+6. Optional: to name the models or set their options, copy `models.example.ini` to `models.ini` and edit the paths in it. Without `models.ini`, every model in `local\models\` is offered.
+
+### Run
+
+Run `Sidenote.cmd`. It starts both servers, opens the app, and stops the servers when the app quits.
+
+`sidenote.exe` started from a checkout's `src-tauri\target\release\` also starts the servers, because it finds `scripts\start.ps1` above it. An installed copy cannot find the script: run `Sidenote.cmd`, or start the servers yourself with `powershell -File scripts\start.ps1 -ServersOnly` before opening the app.
 
 ## macOS
 
@@ -20,7 +33,7 @@ Requires macOS 14.6 or later on Apple silicon.
 
 ### One-time setup
 
-1. Install Rust and Xcode, then build the app: `npx @tauri-apps/cli@2 build --bundles app`. If you have an Apple Development certificate (`security find-identity -v -p codesigning`), build with `APPLE_SIGNING_IDENTITY="Apple Development"` in front: macOS then remembers the microphone, system audio and screen permissions across rebuilds instead of asking again.
+1. Install the app from the [latest release](https://github.com/zaid-akroush/sidenote/releases/latest) `.dmg` and get this repository for its launcher. Or install Rust and Xcode and build the app: `npx @tauri-apps/cli@2 build --bundles app`. If you have an Apple Development certificate (`security find-identity -v -p codesigning`), build with `APPLE_SIGNING_IDENTITY="Apple Development"` in front: macOS then remembers the microphone, system audio and screen permissions across rebuilds instead of asking again.
 2. Download the `macos-arm64` build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) (tested: b13171) and unpack it into `local/llama/`.
 3. Build `whisper-server` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (tested: v1.9.6) with `-DBUILD_SHARED_LIBS=OFF -DGGML_METAL_EMBED_LIBRARY=ON`, and copy it to `local/whisper/`.
 4. Download the models into `local/models/`. The [model guide](MODELS.md) says which to pick. For a first run on an 8 GB Mac:
@@ -29,7 +42,7 @@ Requires macOS 14.6 or later on Apple silicon.
 
 ### Run
 
-Double-click `Sidenote.command`. Allow microphone, system audio and screen recording when macOS asks. The launcher offers every model in `local/models/` (or the *Models folder* in Settings) and loads the one you pick.
+Double-click `Sidenote.command`. If you installed the app from the release `.dmg`, run `sh scripts/start.sh` instead: it uses `/Applications/Sidenote.app` when there is no build. Allow microphone, system audio and screen recording when macOS asks. The launcher offers every model in `local/models/` (or the *Models folder* in Settings) and loads the one you pick.
 
 A build without a certificate asks for these permissions again after each rebuild.
 

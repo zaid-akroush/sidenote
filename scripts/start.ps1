@@ -1,25 +1,47 @@
 # Starts the local model and speech servers, then Sidenote. Stops the servers it started when Sidenote closes.
+# Layout (see docs/SETUP.md): local\llama\llama-server.exe, local\whisper\...\whisper-server.exe,
+# local\models\ for .gguf models and ggml-small-q5_1.bin. models.ini, if present, chooses the models instead.
 param(
-  [string]$Engine = 'D:\hermes\engine\b13171\llama-server.exe',
+  [string]$Engine = '',
   [string]$Models = "$PSScriptRoot\..\models.ini",
-  [string]$Speech = "$PSScriptRoot\..\local\ggml-small-q5_1.bin",
+  [string]$Speech = '',
   [string]$App    = "$PSScriptRoot\..\src-tauri\target\release\sidenote.exe",
   [switch]$ServersOnly
 )
-# Also serve every model in the Models folder from Settings, if one is set.
+$root = (Resolve-Path "$PSScriptRoot\..").Path
+if (-not $Engine) {
+  $Engine = @("$root\local\llama\llama-server.exe", (Get-Command llama-server -ErrorAction SilentlyContinue).Source) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+}
+if (-not $Speech) {
+  $Speech = @("$root\local\models\ggml-small-q5_1.bin", "$root\local\ggml-small-q5_1.bin") | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+$whisper = (Get-ChildItem "$root\local\whisper" -Recurse -Filter whisper-server.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+
+# models.ini lists the models; without it, every model in local\models is served.
+$modelArgs = if (Test-Path $Models) { "--models-preset `"$Models`"" } else { "--models-dir `"$root\local\models`"" }
+# Also serve every model in the Models folder from Settings. A quote in it could add flags, so it is refused.
 $settingsFile = "$env:APPDATA\local.sidenote.desktop\settings.json"
 $dir = if (Test-Path $settingsFile) { (Get-Content $settingsFile -Raw | ConvertFrom-Json).models_dir }
-$modelsDir = if ($dir) { "--models-dir `"$dir`"" } else { "" }
-$whisper = (Get-ChildItem "$PSScriptRoot\..\local\whisper" -Recurse -Filter whisper-server.exe | Select-Object -First 1).FullName
+if ($dir -and -not $dir.Contains('"')) { $modelArgs += " --models-dir `"$dir`"" }
+
 $started = @()
 function Test-Port($p) { [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
+# Each id is printed as soon as its server starts, so Sidenote can stop it even if it quits during startup.
 if (-not (Test-Port 8091)) {
-  $started += Start-Process $Engine -WindowStyle Hidden -PassThru -ArgumentList "--host 127.0.0.1 --port 8091 --models-preset `"$Models`" $modelsDir --models-max 1 --no-ui --offline --sleep-idle-seconds 900"
+  if (-not $Engine) { [Console]::Error.WriteLine("llama-server not found: put it in local\llama or on PATH (see docs/SETUP.md)") }
+  else {
+    $p = Start-Process $Engine -WindowStyle Hidden -PassThru -ArgumentList "--host 127.0.0.1 --port 8091 $modelArgs --models-max 1 --no-ui --offline --sleep-idle-seconds 900"
+    $started += $p; if ($ServersOnly) { $p.Id }
+  }
 }
 if (-not (Test-Port 8092)) {
-  $started += Start-Process $whisper -WindowStyle Hidden -PassThru -ArgumentList "--host 127.0.0.1 --port 8092 -m `"$Speech`" -t 8 -ac 768 -l en -sns -nt --inference-path /v1/audio/transcriptions"
+  if (-not ($whisper -and $Speech)) { [Console]::Error.WriteLine("whisper-server or ggml-small-q5_1.bin not found in local\ (see docs/SETUP.md)") }
+  else {
+    $p = Start-Process $whisper -WindowStyle Hidden -PassThru -ArgumentList "--host 127.0.0.1 --port 8092 -m `"$Speech`" -ac 768 -l en -sns -nt --inference-path /v1/audio/transcriptions"
+    $started += $p; if ($ServersOnly) { $p.Id }
+  }
 }
-if ($ServersOnly) { $started | ForEach-Object { $_.Id }; return }
+if ($ServersOnly) { return }
 try {
   for ($i = 0; $i -lt 120; $i++) { try { Invoke-WebRequest http://127.0.0.1:8091/health -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Milliseconds 500 } }
   Start-Process $App -Wait

@@ -84,9 +84,12 @@ pub async fn chat(s: &Settings, model: &str, messages: Value, think: bool, mut o
         body["dry_multiplier"] = json!(0.8);
     }
     let r = request(s, reqwest::Method::POST, &format!("{}/chat/completions", base(s)), &s.chat_key)?.json(&body);
-    let mut stream = checked(r, "The model server").await?.bytes_stream();
+    // A hung server must not hold a reply, a summary or the end of a session forever.
+    // Loading a model from disk can take a while, so the first reply gets longer than later pieces.
+    let stalled = || "The model server stopped responding.".to_string();
+    let mut stream = tokio::time::timeout(Duration::from_secs(180), checked(r, "The model server")).await.map_err(|_| stalled())??.bytes_stream();
     let mut buf = vec![];
-    while let Some(chunk) = stream.next().await {
+    while let Some(chunk) = tokio::time::timeout(Duration::from_secs(60), stream.next()).await.map_err(|_| stalled())? {
         buf.extend_from_slice(&chunk.map_err(|e| e.to_string())?);
         for t in drain_sse(&mut buf) {
             let Some(t) = t else { return Ok(()) };
