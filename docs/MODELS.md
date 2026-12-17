@@ -24,17 +24,29 @@ Intel Core i7-12650H, 16 GB RAM, NVIDIA RTX 3070 Laptop GPU (8 GB), llama.cpp b1
 | [Qwen3.5 9B](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) `Q4_K_M` | 6.6 GB | 30 tok/s | Broken code without a fence, summary without a title, took "UTC" literally. Ornith, built on it, does better. |
 | [Gemma 4 12B](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) `IQ4_XS` | 6.2 GB | 21 tok/s | Best-formatted summary, but slow and took "UTC" literally. |
 | [Ministral 3 8B](https://huggingface.co/unsloth/Ministral-3-8B-Instruct-2512-GGUF) `Q4_K_M` | 6.2 GB | 35 tok/s | Markdown in the summary, took "UTC" literally, chatty small talk. |
+| [Gemma 4 26B-A4B](https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF) `UD-IQ3_XXS` | 6.2 GB + RAM | 25 to 30 tok/s | The best answers of all: said "I think you mean UDP", titled summary, careful code. Too big for 8 GB of GPU memory alone; part of it runs from RAM, so it needs 32 GB of RAM to leave room for everything else. |
+| [Qwen3.6 35B-A3B](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF) `UD-IQ2_M` | 6.2 GB + RAM | 26 to 37 tok/s | Good and fast, but invented an answer for "Kaptheeram". Not recommended. |
+| [Gemma 4 E4B](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF) `Q4_K_M` | 4.6 GB | 67 tok/s | Good small model: titled summary, said it did not know "Kaptheeram". Put one spoken answer in a code fence. |
+| [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) `Q4_K_M` | 2.5 GB | 163 tok/s | Very fast and fine for short answers, but invented a meaning for "Kaptheeram" and took "UTC" literally. |
+| [Granite 4.1 8B](https://huggingface.co/unsloth/granite-4.1-8b-GGUF) `Q4_K_M` | 6.1 GB | 27 tok/s | Careful, correct, but long and formal answers; got TCP and UDP backwards. |
+| [Ministral 3 14B](https://huggingface.co/unsloth/Ministral-3-14B-Instruct-2512-GGUF) `Q3_K_M` | 6.1 GB | 15 tok/s | Not recommended: slow, invented a "Kapturam" tool, and added unrelated text after the code. |
 | [gpt-oss 20B](https://huggingface.co/unsloth/gpt-oss-20b-GGUF) `Q4_K_M` | 6.2 GB + RAM | 16 to 39 tok/s | Not recommended: invented a quote for "Kaptheeram" and put small talk in a code fence. |
 
 In the real app (spoken questions through the speakers, `large-v3-turbo` on the GPU, auto-answer on), the time from the end of a question to a finished answer was:
 
 | Model | Median | Notes |
 | --- | --- | --- |
-| Qwen3.5 4B | 1.5 s | Fastest. Once answered as "you" instead of "I". |
+| Qwen3.5 2B | 1.4 s | Fastest. |
+| Qwen3.5 4B | 1.5 s | Once answered as "you" instead of "I". |
+| Gemma 4 E4B | 1.7 s | |
 | Qwen3.5 9B | 1.8 s | Short, correct answers. |
 | Ministral 3 8B | 2.2 s | Longer, chattier answers. |
 | Gemma 4 12B | 2.2 s | Short answers; gave CAP theorem as only a consistency or availability trade-off. |
 | Ornith 1.5 9B | 2.3 s | The fullest answers. |
+| Qwen3.6 35B-A3B | 3.3 s | |
+| Gemma 4 26B-A4B | 4.1 s | Best answers; once answered as "you". |
+| Granite 4.1 8B | 4.4 s | Long answers. |
+| Ministral 3 14B | 6.5 s | Too slow for a call. |
 | gpt-oss 20B | over 20 s | 5 of 6 answers timed out. It does not fit in 8 GB of GPU memory next to the speech model. |
 
 The first answer after picking a model takes 2 to 4 seconds longer while the model loads.
