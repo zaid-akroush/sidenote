@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-f4a26b"></a>
+  <a href="https://github.com/zaid-akroush/sidenote/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/zaid-akroush/sidenote?color=f4a26b"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <a href="https://github.com/zaid-akroush/sidenote/actions/workflows/build.yml"><img alt="Build status" src="https://github.com/zaid-akroush/sidenote/actions/workflows/build.yml/badge.svg"></a>
   <img alt="Windows and macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555">
@@ -47,6 +47,32 @@
 - **Fact checks.** Sidenote can look up people, events and other current facts on Wikipedia. This is off by default.
 - **Local only.** By default Sidenote connects only to servers on your own computer, and screen shares do not show its window.
 - **Settings.** Choose a light or dark theme, the text size, the window opacity and any local model.
+
+## Download
+
+| Windows 10 or later | macOS 14.6+ (Apple silicon) |
+| --- | --- |
+| [The `x64-setup.exe` installer](https://github.com/zaid-akroush/sidenote/releases/latest), or the portable `sidenote.exe` | [The `aarch64.dmg` disk image](https://github.com/zaid-akroush/sidenote/releases/latest) |
+
+Sidenote downloads its model server and models the first time it opens: 3.6 to 8.8 GB on Windows, 2.2 to 3.6 GB on a Mac. On a Mac, the first open needs **Open Anyway** in System Settings › Privacy & Security, because the app is not notarized ([details](docs/SETUP.md#macos)).
+
+## Get started
+
+1. Install Sidenote and open it. It offers to download the model server and the models that suit your computer, in one click.
+2. From then on, Sidenote starts the servers when it opens and stops them when you quit.
+3. Press **Listen** and join your call. Wear headphones, so the microphone hears only you.
+
+### Shortcuts
+
+The shortcuts work in any app. On a Mac, press Cmd+Option instead of Ctrl+Alt.
+
+| Shortcut | Action |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> | Listen, or stop listening |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd> | Answer now |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | Read the screen |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> (hold) | Ask by voice |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> | Hide or show the window |
 
 ## Screenshots
 
@@ -82,32 +108,6 @@ Download the files into `local/models/` (see [Setup](docs/SETUP.md)). To read th
 | Mac with 8 GB | [Qwen3.5 2B](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF) `Q4_K_M` (1.3 GB) and `mmproj-F16.gguf` | [`ggml-small-q5_1.bin`](https://huggingface.co/ggerganov/whisper.cpp) (0.2 GB) |
 
 On Windows with an NVIDIA GPU, use the CUDA build of whisper.cpp (`whisper-bin-win-cuda-12.4.0-x64.zip`): it transcribed each test sentence in about 0.1 s, against 1.6 to 11 s for the CPU build. The [model guide](docs/MODELS.md) has every model tested and how each did.
-
-## Download
-
-| Windows 10 or later | macOS 14.6+ (Apple silicon) |
-| --- | --- |
-| [The `x64-setup.exe` installer](https://github.com/zaid-akroush/sidenote/releases/latest), or the portable `sidenote.exe` | [The `aarch64.dmg` disk image](https://github.com/zaid-akroush/sidenote/releases/latest) |
-
-Sidenote downloads its model server and models the first time it opens: 3.6 to 8.8 GB on Windows, 2.2 to 3.6 GB on a Mac. On a Mac, the first open needs **Open Anyway** in System Settings › Privacy & Security, because the app is not notarized ([details](docs/SETUP.md#macos)).
-
-## Get started
-
-1. Install Sidenote and open it. It offers to download the model server and the models that suit your computer, in one click.
-2. From then on, Sidenote starts the servers when it opens and stops them when you quit.
-3. Press **Listen** and join your call. Wear headphones, so the microphone hears only you.
-
-### Shortcuts
-
-The shortcuts work in any app. On a Mac, press Cmd+Option instead of Ctrl+Alt.
-
-| Shortcut | Action |
-| --- | --- |
-| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> | Listen, or stop listening |
-| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd> | Answer now |
-| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | Read the screen |
-| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> (hold) | Ask by voice |
-| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> | Hide or show the window |
 
 ## Documentation
 
