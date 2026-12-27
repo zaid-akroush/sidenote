@@ -14,6 +14,7 @@ mod setup {
     }
 }
 mod audio;
+mod models;
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -538,6 +539,7 @@ fn quit(app: AppHandle) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .manage(App::default())
         .on_window_event(|window, event| {
             // The close button and Alt+F4 only hide the window, so shortcuts keep working. Quit is in the menu bar.
@@ -591,7 +593,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_settings, set_settings, list_models, ask, condense, look_up, stop_reply, set_listening, read_screen,
             list_notes, save_note, delete_note, open_notes_folder, open_updates, list_folders, create_folder, rename_folder, delete_folder, move_note, hold_to_talk, hide_window, quit,
-            setup::setup_plan, setup::run_setup
+            setup::setup_plan, setup::run_setup, models::load_model
         ])
         .build(tauri::generate_context!())
         .expect("Sidenote could not start")

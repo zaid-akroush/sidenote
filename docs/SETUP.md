@@ -74,7 +74,7 @@ A build without a certificate asks for these permissions again after each rebuil
 
 ## Other models and hosted APIs
 
-- **More local models:** in Settings, set *Models folder* to a folder of `.gguf` files, then quit and start Sidenote again. Every model in it appears in the model picker. To read the screen with a model, put it in its own subfolder with its `mmproj` file. On macOS you can also pass the folder once: `sh scripts/start.sh ~/models`.
+- **More local models:** choose *Load model…* at the end of any model list and pick a `.gguf` file. To offer a whole folder instead, in Settings, set *Models folder* to a folder of `.gguf` files, then quit and start Sidenote again. Every model in it appears in the model picker. To read the screen with a model, put it in its own subfolder with its `mmproj` file. On macOS you can also pass the folder once: `sh scripts/start.sh ~/models`.
 - **A hosted API:** in Settings, untick *Block connections to anything but this computer*, then set the server address and key.
 
 ## Continuous builds

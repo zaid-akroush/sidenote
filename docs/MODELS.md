@@ -67,6 +67,18 @@ Tested with six spoken technical sentences. On Windows, the CUDA build of whispe
 
 Sidenote transcribes English only for now.
 
+## Invented answers
+
+Measured on an 8 GB Apple M1 in December 2026 with Qwen3.5 2B `Q4_K_M` and Sidenote's own prompt: 30 questions about things that do not exist ("What is the Tarnwick protocol?") and 30 about real ones. The self-check was chosen on half of the questions; the other half gave the same picture.
+
+| Method | Invented | Real facts right |
+| --- | --- | --- |
+| Prompt asks it to admit doubt | 22 of 30 | 29 of 30 |
+| With worked examples of "I don't know" | 19 of 30 | 28 of 30 |
+| Self-check first (now used) | 4 of 30 | 29 of 30 |
+
+The self-check is one extra request with a one-word answer, about 0.15 s. It catches names and terms that do not exist, not wrong facts about real things: for those, turn on *Look up facts online*.
+
 ## Speed-ups tried for weak computers
 
 Measured on an 8 GB Apple M1 in December 2026, llama.cpp b13171. None of these is used yet: each one either did not help or helped too little for what it would cost.
