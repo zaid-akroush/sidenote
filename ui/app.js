@@ -185,17 +185,35 @@ const unchecked = (text) => /as of my training data/i.test(text);
 console.assert(unchecked("Joe Biden (as of my training data).") && !unchecked("Donald Trump, since January 2025."), "unchecked");
 // Without a lookup, a factual question gets a nudge to admit doubt: the small model invents names ("Claude Hauser").
 const FROM_MEMORY = "\n\n(No lookup: answer from memory, which may be out of date. If you are not sure of a name, number or date, say so rather than guess. Mark anything that changes over time, like who holds an office, with (as of my training data).)";
+// Told to admit doubt, the small model still explains things that do not exist. Asked first whether the question
+// is about something real, it can tell (docs/MODELS.md), so a "no" turns into a firmer note.
+const CHECK = [
+  { role: "system", content: "Some questions are about real things, others about invented names. Reply with one word: real or invented." },
+  ...[["What is the Brennick-Sato theorem?", "invented"], ["What does HTTP status code 200 mean?", "real"], ["Who founded Ostravel Labs?", "invented"], ["What is Docker used for?", "real"],
+    ["What are your strengths?", "real"], ["Who is leading the redesign?", "real"]]
+    .flatMap(([q, a]) => [{ role: "user", content: q }, { role: "assistant", content: a }]),
+];
+const UNKNOWN = (q) => `\n\n(You do not recognise a name or term in "${q}". If the conversation or notes above explain it, answer from them. Otherwise reply only: I don't know that one.)`;
+// Questions about the people in the conversation are not checked: small models call "your favourite manager" invented.
+const personal = (q) => /\b(your|yours|my|our|we)\b/i.test(q);
+console.assert(personal("Who was your favourite manager?") && !personal("Can you explain what the Tarnwick protocol is?"), "personal");
+async function fromMemory(q) {
+  if (personal(q)) return FROM_MEMORY;
+  const [model] = pick();
+  const verdict = await invoke("condense", { model, messages: [...CHECK, { role: "user", content: q }] }).catch(() => "");
+  return /^\W*invented/i.test(verdict) ? UNKNOWN(q) : FROM_MEMORY;
+}
 async function reference(q) {
   if (!factual(q)) return "";
-  if (!prefs.look_up || prefs.local_only) return FROM_MEMORY;
+  if (!prefs.look_up || prefs.local_only) return fromMemory(q);
   const was = $("status").textContent;
   $("status").textContent = "Checking Wikipedia";
   try {
     const text = await invoke("look_up", { question: q });
-    return text ? `\n\nWikipedia reference, fetched today (newer than your memory):\n${text}` : FROM_MEMORY;
+    return text ? `\n\nWikipedia reference, fetched today (newer than your memory):\n${text}` : await fromMemory(q);
   } catch (e) {
     console.warn("look_up", e);
-    return FROM_MEMORY;
+    return fromMemory(q);
   } finally {
     if ($("status").textContent === "Checking Wikipedia") $("status").textContent = was;
   }
@@ -478,13 +496,20 @@ listen("shortcut", ({ payload }) => {
 // The picker beside Fast/Deep changes the model for the depth that is selected.
 const depthModel = () => (depth() === "deep" ? "deep_model" : "fast_model");
 function drawPicker() {
-  $("model").replaceChildren(...[...form.elements.fast_model.options].map((o) => new Option(o.text, o.value)));
+  $("model").replaceChildren(...modelOptions(depthModel(), [...form.elements.fast_model.options].map((o) => o.value).filter((v) => v && v !== LOAD)));
   $("model").value = prefs[depthModel()];
 }
 document.querySelectorAll("[name=depth]").forEach((r) => (r.onchange = drawPicker));
 $("model").onchange = guard(async () => {
   const k = depthModel();
-  prefs[k] = form.elements[k].value = $("model").value;
+  let model = $("model").value;
+  if (model === LOAD) {
+    $("model").value = prefs[k];
+    model = await loadModel(prefs[k]);
+    if (!model) return;
+  }
+  prefs[k] = form.elements[k].value = model;
+  drawPicker();
   await invoke("set_settings", { settings: prefs });
   if (prefs[k]) warmUp(prefs[k]);
 });
@@ -788,11 +813,44 @@ const readForm = () => Object.fromEntries(Object.keys(prefs).map((k) => {
   return [k, f.type === "checkbox" ? f.checked : f.type === "range" ? +f.value : f.value.trim()];
 }));
 const MODELS = ["fast_model", "deep_model", "vision_model"];
+// The last entry of every model list. It opens a file picker and is never itself a value.
+const LOAD = "?load";
+function modelOptions(k, ids) {
+  const none = new Option("No model", "");
+  none.hidden = none.disabled = true;
+  // Shows the picked model in the styled list (style.css); only a button inside can cut a long name short.
+  const shown = el("button", "");
+  shown.type = "button";
+  shown.append(document.createElement("selectedcontent"));
+  return [shown, ...(prefs[k] ? [] : [none]), ...ids.map((m) => new Option(m, m)), new Option("Load model…", LOAD)];
+}
+// Asks for a model file and lists it. Returns its id, or nothing if the picker was cancelled.
+async function loadModel(current) {
+  const id = await invoke("load_model", { current });
+  if (id) await loadModels();
+  return id;
+}
+for (const k of MODELS) {
+  const f = form.elements[k];
+  let last = "";
+  for (const e of ["pointerdown", "keydown"]) f.addEventListener(e, () => (last = f.value));
+  f.addEventListener("change", async () => {
+    if (f.value !== LOAD) return;
+    f.value = last;
+    try {
+      const id = await loadModel(last);
+      if (id) f.value = id;
+    } catch (e) {
+      $("loaded").textContent = String(e);
+    }
+    showDock();
+  });
+}
 function fillModels(ids) {
   for (const k of MODELS) {
     const current = form.elements[k].value || prefs[k];
     const all = [...new Set([current, ...ids].filter(Boolean))];
-    form.elements[k].replaceChildren(new Option("Not set", ""), ...all.map((m) => new Option(m, m)));
+    form.elements[k].replaceChildren(...modelOptions(k, all));
     form.elements[k].value = current;
   }
   drawPicker();

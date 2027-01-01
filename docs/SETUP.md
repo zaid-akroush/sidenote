@@ -30,13 +30,13 @@ The steps below are for choosing your own models or building from source.
 5. Download the models into `local\models\`. The [model guide](MODELS.md) says which to pick. For a first run:
    - `Qwen3.5-9B-Q4_K_M.gguf` and `mmproj-F16.gguf` from [unsloth/Qwen3.5-9B-GGUF](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF), in their own subfolder such as `local\models\Qwen3.5-9B\`, so screen reading works.
    - `ggml-large-v3-turbo-q5_0.bin` (NVIDIA GPU) or `ggml-small-q5_1.bin` (no GPU) from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)
-6. Optional: to name the models or set their options, copy `models.example.ini` to `models.ini` and edit the paths in it. Without `models.ini`, every model in `local\models\` is offered.
+6. Optional: to name the models or set their options, copy `models.example.ini` to `models.ini` and edit the paths in it. Every model in `local\models\` is offered too, with or without `models.ini`.
 
 ### Run
 
 Run `Sidenote.cmd`. It starts both servers, opens the app, and stops the servers when the app quits.
 
-`sidenote.exe` started from a checkout's `src-tauri\target\release\` also starts the servers, because it finds `scripts\start.ps1` above it. An installed copy cannot find the script: run `Sidenote.cmd`, or start the servers yourself with `powershell -File scripts\start.ps1 -ServersOnly` before opening the app.
+`sidenote.exe` started from a checkout's `src-tauri\target\release\`, or moved to `release\` in the checkout, also starts the servers, because it finds `scripts\start.ps1` above it. An installed copy cannot find the script: run `Sidenote.cmd`, or start the servers yourself with `powershell -File scripts\start.ps1 -ServersOnly` before opening the app.
 
 ## macOS
 
@@ -74,7 +74,7 @@ A build without a certificate asks for these permissions again after each rebuil
 
 ## Other models and hosted APIs
 
-- **More local models:** in Settings, set *Models folder* to a folder of `.gguf` files, then quit and start Sidenote again. Every model in it appears in the model picker. To read the screen with a model, put it in its own subfolder with its `mmproj` file. On macOS you can also pass the folder once: `sh scripts/start.sh ~/models`.
+- **More local models:** choose *Load model…* at the end of any model list and pick a `.gguf` file. To offer a whole folder instead, in Settings, set *Models folder* to a folder of `.gguf` files, then quit and start Sidenote again. Every model in it appears in the model picker. To read the screen with a model, put it in its own subfolder with its `mmproj` file. On macOS you can also pass the folder once: `sh scripts/start.sh ~/models`.
 - **A hosted API:** in Settings, untick *Block connections to anything but this computer*, then set the server address and key.
 
 ## Continuous builds

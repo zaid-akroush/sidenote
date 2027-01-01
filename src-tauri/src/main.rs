@@ -14,6 +14,7 @@ mod setup {
     }
 }
 mod audio;
+mod models;
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -538,6 +539,7 @@ fn quit(app: AppHandle) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .manage(App::default())
         .on_window_event(|window, event| {
             // The close button and Alt+F4 only hide the window, so shortcuts keep working. Quit is in the menu bar.
@@ -591,7 +593,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_settings, set_settings, list_models, ask, condense, look_up, stop_reply, set_listening, read_screen,
             list_notes, save_note, delete_note, open_notes_folder, open_updates, list_folders, create_folder, rename_folder, delete_folder, move_note, hold_to_talk, hide_window, quit,
-            setup::setup_plan, setup::run_setup
+            setup::setup_plan, setup::run_setup, models::load_model
         ])
         .build(tauri::generate_context!())
         .expect("Sidenote could not start")
@@ -621,13 +623,19 @@ fn main() {
 #[derive(Default)]
 struct Servers(Mutex<Vec<String>>);
 
+/// Whether a server listens on this port. Windows retries a closed local port for 2 seconds unless told not to.
+#[cfg(any(windows, target_os = "macos"))]
+fn up(port: u16) -> bool {
+    std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), std::time::Duration::from_millis(200)).is_ok()
+}
+
 #[cfg(target_os = "macos")]
 fn hidden(program: &str) -> std::process::Command {
     std::process::Command::new(program)
 }
 
 /// The Mac launcher (scripts/start.sh) starts the servers before the app, so the app never needs it.
-#[cfg(target_os = "macos")]
+#[cfg(not(windows))]
 fn launcher() -> Option<PathBuf> {
     None
 }
@@ -666,21 +674,20 @@ fn launcher() -> Option<PathBuf> {
 fn start_servers(app: AppHandle) {
     use std::io::BufRead;
     app.manage(Servers::default());
-    let up = |port| std::net::TcpStream::connect(("127.0.0.1", port)).is_ok();
-    if up(8091) && up(8092) {
-        return;
-    }
-
-    // No launcher (an installed copy): use what one-click setup downloaded, or let the page offer it.
-    let Some(script) = launcher() else {
-        if setup::ready(&app) {
-            if let Err(e) = setup::start(&app) {
-                let _ = app.emit("problem", format!("Could not start the model servers: {e}"));
-            }
-        }
-        return;
-    };
+    // In the background: the window stays empty until setup returns.
     thread::spawn(move || {
+        if up(8091) && up(8092) {
+            return;
+        }
+        // No launcher (an installed copy): use what one-click setup downloaded, or let the page offer it.
+        let Some(script) = launcher() else {
+            if setup::ready(&app) {
+                if let Err(e) = setup::start(&app) {
+                    let _ = app.emit("problem", format!("Could not start the model servers: {e}"));
+                }
+            }
+            return;
+        };
         let child = hidden("powershell")
             .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
             .arg(&script)

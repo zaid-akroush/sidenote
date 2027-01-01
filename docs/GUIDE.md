@@ -55,7 +55,7 @@ Settings has six sections; the list on the left jumps to each one. Changes wait 
 | Appearance | Theme, Text size, Window opacity | Light, dark or match the system; larger or smaller text; see through the window. They preview as you change them. |
 | Privacy | Hide this window from screen shares and recordings | Keeps Sidenote out of screen sharing. |
 | Privacy | Keep everything on this computer | Blocks every connection off this computer, including the Wikipedia lookup. |
-| Models | Quick answers, Deep answers, Read screen | Which model does each job. *Models folder* offers every model in a folder; put a model and its `mmproj` file in their own subfolder to read the screen with it. |
+| Models | Quick answers, Deep answers, Read screen | Which model does each job. *Load model…* at the end of each list adds a `.gguf` file from your computer. *Models folder* offers every model in a folder; put a model and its `mmproj` file in their own subfolder to read the screen with it. |
 | Advanced | Server addresses and keys | Only for your own AI or transcription servers. |
 
 The bottom of the section list shows the version, who made Sidenote and a *Check for updates* link.

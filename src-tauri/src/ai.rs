@@ -45,11 +45,16 @@ fn base(s: &Settings) -> &str {
     s.chat_url.trim_end_matches('/')
 }
 
-pub async fn models(s: &Settings) -> Result<Vec<String>, String> {
-    let r = request(s, reqwest::Method::GET, &format!("{}/models", base(s)), &s.chat_key)?.timeout(Duration::from_secs(8));
+/// `reload` makes llama-server look in its models folder again.
+pub async fn model_list(s: &Settings, reload: bool) -> Result<Vec<Value>, String> {
+    let url = format!("{}/models{}", base(s), if reload { "?reload=1" } else { "" });
+    let r = request(s, reqwest::Method::GET, &url, &s.chat_key)?.timeout(Duration::from_secs(8));
     let v: Value = checked(r, "The model server").await?.json().await.map_err(|e| e.to_string())?;
-    let list = v["data"].as_array().ok_or("The model server sent no model list")?;
-    Ok(list.iter().filter_map(|m| m["id"].as_str().map(String::from)).collect())
+    Ok(v["data"].as_array().ok_or("The model server sent no model list")?.clone())
+}
+
+pub async fn models(s: &Settings) -> Result<Vec<String>, String> {
+    Ok(model_list(s, false).await?.iter().filter_map(|m| m["id"].as_str().map(String::from)).collect())
 }
 
 /// Takes complete `data:` lines out of `buf` and returns their text. `None` marks the end.
