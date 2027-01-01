@@ -2,17 +2,22 @@
 
 All notable changes to Sidenote are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.1.1] - 2026-12-27
+## [1.2.0] - 2027-01-01
 
 ### Added
 
 - *Load model…* in every model list, in place of *Not set*. It opens a file picker in the folder of the current model and adds the `.gguf` file you choose, with its `mmproj` file when both are alone in a folder. No restart needed.
-- Fewer invented answers: before answering a factual question from memory, Sidenote asks the model whether the question is about something real. If not, it says it does not know, unless the conversation or your notes explain it.
+- Fewer invented answers: before answering a factual question from memory, Sidenote asks the model whether the question is about something real. If not, it says it does not know, unless the conversation or your notes explain it. Questions with *your*, *my*, *our* or *we*, such as interview questions, skip this check.
+
+### Fixed
+
+- On Windows, the window no longer stays empty for 2 seconds or more at launch while Sidenote checks for its servers.
 
 ### Changed
 
 - On Windows, dropdown lists follow the light or dark theme instead of the system grey.
 - On Windows, the launcher also offers the models in `local\models` when there is a `models.ini`, so *Load model…* works with one. In `models.ini`, set `mmproj` per model instead of under `[*]`, or models of another family fail to load.
+- On Windows, `Sidenote.cmd` opens the newest `sidenote.exe` from `release\` or the build folder. A build moved to `release\` can stay open while the next one is built.
 
 ## [1.1.0] - 2026-12-17
 
@@ -45,6 +50,6 @@ First public release, for Windows 10 or later and macOS 14.6 or later on Apple s
 - Light and dark themes, text size, window opacity and any local model.
 - Results for 12 models tested in the real app, in [docs/MODELS.md](docs/MODELS.md).
 
-[1.1.1]: https://github.com/zaid-akroush/sidenote/releases/tag/v1.1.1
+[1.2.0]: https://github.com/zaid-akroush/sidenote/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zaid-akroush/sidenote/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zaid-akroush/sidenote/releases/tag/v1.0.0

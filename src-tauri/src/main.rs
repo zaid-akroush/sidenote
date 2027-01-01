@@ -623,6 +623,12 @@ fn main() {
 #[derive(Default)]
 struct Servers(Mutex<Vec<String>>);
 
+/// Whether a server listens on this port. Windows retries a closed local port for 2 seconds unless told not to.
+#[cfg(any(windows, target_os = "macos"))]
+fn up(port: u16) -> bool {
+    std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), std::time::Duration::from_millis(200)).is_ok()
+}
+
 #[cfg(target_os = "macos")]
 fn hidden(program: &str) -> std::process::Command {
     std::process::Command::new(program)
@@ -668,21 +674,20 @@ fn launcher() -> Option<PathBuf> {
 fn start_servers(app: AppHandle) {
     use std::io::BufRead;
     app.manage(Servers::default());
-    let up = |port| std::net::TcpStream::connect(("127.0.0.1", port)).is_ok();
-    if up(8091) && up(8092) {
-        return;
-    }
-
-    // No launcher (an installed copy): use what one-click setup downloaded, or let the page offer it.
-    let Some(script) = launcher() else {
-        if setup::ready(&app) {
-            if let Err(e) = setup::start(&app) {
-                let _ = app.emit("problem", format!("Could not start the model servers: {e}"));
-            }
-        }
-        return;
-    };
+    // In the background: the window stays empty until setup returns.
     thread::spawn(move || {
+        if up(8091) && up(8092) {
+            return;
+        }
+        // No launcher (an installed copy): use what one-click setup downloaded, or let the page offer it.
+        let Some(script) = launcher() else {
+            if setup::ready(&app) {
+                if let Err(e) = setup::start(&app) {
+                    let _ = app.emit("problem", format!("Could not start the model servers: {e}"));
+                }
+            }
+            return;
+        };
         let child = hidden("powershell")
             .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
             .arg(&script)

@@ -36,7 +36,7 @@ The steps below are for choosing your own models or building from source.
 
 Run `Sidenote.cmd`. It starts both servers, opens the app, and stops the servers when the app quits.
 
-`sidenote.exe` started from a checkout's `src-tauri\target\release\` also starts the servers, because it finds `scripts\start.ps1` above it. An installed copy cannot find the script: run `Sidenote.cmd`, or start the servers yourself with `powershell -File scripts\start.ps1 -ServersOnly` before opening the app.
+`sidenote.exe` started from a checkout's `src-tauri\target\release\`, or moved to `release\` in the checkout, also starts the servers, because it finds `scripts\start.ps1` above it. An installed copy cannot find the script: run `Sidenote.cmd`, or start the servers yourself with `powershell -File scripts\start.ps1 -ServersOnly` before opening the app.
 
 ## macOS
 

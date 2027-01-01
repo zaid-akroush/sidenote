@@ -5,12 +5,16 @@ param(
   [string]$Engine = '',
   [string]$Models = "$PSScriptRoot\..\models.ini",
   [string]$Speech = '',
-  [string]$App    = "$PSScriptRoot\..\src-tauri\target\release\sidenote.exe",
+  [string]$App    = '',
   [switch]$ServersOnly
 )
 $root = (Resolve-Path "$PSScriptRoot\..").Path
 if (-not $Engine) {
   $Engine = @("$root\local\llama\llama-server.exe", (Get-Command llama-server -ErrorAction SilentlyContinue).Source) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+}
+if (-not $App) {
+  # release\ holds a build moved out of Cargo's folder, so an open Sidenote does not block the next build.
+  $App = (Get-Item "$root\release\sidenote.exe", "$root\src-tauri\target\release\sidenote.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
 }
 if (-not $Speech) {
   # The larger model is more accurate and, on a GPU, just as fast; the small one suits CPU-only machines.
@@ -47,6 +51,7 @@ if (-not (Test-Port 8092)) {
   }
 }
 if ($ServersOnly) { return }
+if (-not $App) { $started | Stop-Process -ErrorAction SilentlyContinue; throw 'sidenote.exe not found: build it first (see docs/SETUP.md)' }
 try {
   for ($i = 0; $i -lt 120; $i++) { try { Invoke-WebRequest http://127.0.0.1:8091/health -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Milliseconds 500 } }
   Start-Process $App -Wait

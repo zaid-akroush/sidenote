@@ -174,10 +174,9 @@ fn find(dir: &Path, name: &str) -> Option<PathBuf> {
 /// Starts both servers from the runtime folder and records their ids so quitting stops them.
 pub fn start(app: &AppHandle) -> Result<(), String> {
     let dir = runtime(app)?;
-    let up = |port| std::net::TcpStream::connect(("127.0.0.1", port)).is_ok();
     let gpu = cfg!(target_os = "macos") || dir.join("llama").read_dir().map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().contains("cuda"))).unwrap_or(false);
     let mut ids = vec![];
-    if !up(8091) {
+    if !super::up(8091) {
         let exe = find(&dir.join("llama"), &format!("llama-server{EXE}")).ok_or("The model server is missing; delete the runtime folder and run setup again")?;
         let mut c = super::hidden(exe.to_str().unwrap_or_default());
         c.args(["--host", "127.0.0.1", "--port", "8091", "--models-dir"]).arg(dir.join("models"));
@@ -188,7 +187,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         c.args(["--cache-ram", "512", "-ngl", "99"]);
         ids.push(c.spawn().map_err(|e| e.to_string())?.id().to_string());
     }
-    if !up(8092) {
+    if !super::up(8092) {
         // The Mac app carries whisper-server next to its own executable (bundle.externalBin).
         #[cfg(target_os = "macos")]
         let exe = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("whisper-server");
