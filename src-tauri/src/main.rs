@@ -629,7 +629,7 @@ fn hidden(program: &str) -> std::process::Command {
 }
 
 /// The Mac launcher (scripts/start.sh) starts the servers before the app, so the app never needs it.
-#[cfg(target_os = "macos")]
+#[cfg(not(windows))]
 fn launcher() -> Option<PathBuf> {
     None
 }

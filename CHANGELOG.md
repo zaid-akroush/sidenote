@@ -9,6 +9,11 @@ All notable changes to Sidenote are listed here. The format follows [Keep a Chan
 - *Load model…* in every model list, in place of *Not set*. It opens a file picker in the folder of the current model and adds the `.gguf` file you choose, with its `mmproj` file when both are alone in a folder. No restart needed.
 - Fewer invented answers: before answering a factual question from memory, Sidenote asks the model whether the question is about something real. If not, it says it does not know, unless the conversation or your notes explain it.
 
+### Changed
+
+- On Windows, dropdown lists follow the light or dark theme instead of the system grey.
+- On Windows, the launcher also offers the models in `local\models` when there is a `models.ini`, so *Load model…* works with one. In `models.ini`, set `mmproj` per model instead of under `[*]`, or models of another family fail to load.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

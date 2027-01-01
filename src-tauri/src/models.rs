@@ -1,25 +1,36 @@
 //! "Load model…" in the model lists: pick a .gguf file and add it to the folder the model server serves.
-use crate::{ai, App};
+use crate::{ai, launcher, App};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
-/// The file a listed model is served from. Only llama-server with a models folder reports one.
+/// The file a listed model is served from. Only llama-server reports one.
 fn file_of(model: &Value) -> Option<PathBuf> {
-    if model["source"] != "models_dir" {
-        return None;
-    }
     model["status"]["preset"].as_str()?.lines().find_map(|l| l.strip_prefix("model = ")).map(PathBuf::from)
 }
 
 /// The served folder: a model sits directly in it, or in a subfolder that gives the model its id.
+/// A model from models.ini can be anywhere, so it does not show the folder.
 fn root_of(model: &Value) -> Option<PathBuf> {
+    if model["source"] != "models_dir" {
+        return None;
+    }
     let file = file_of(model)?;
     let dir = file.parent()?;
     let own = dir.file_name().is_some_and(|n| Some(n.to_string_lossy().as_ref()) == model["id"].as_str());
     Some(if own { dir.parent()? } else { dir }.to_path_buf())
+}
+
+/// The served folder when no listed model shows it: still empty, or beside a models.ini.
+/// Must match what scripts/start.ps1 and setup::start pass to the server.
+fn default_root(app: &AppHandle, models_dir: &str) -> Result<PathBuf, String> {
+    Ok(match launcher().as_deref().and_then(|script| script.ancestors().nth(2)) {
+        Some(_) if !models_dir.is_empty() => models_dir.into(),
+        Some(checkout) => checkout.join("local").join("models"),
+        None => app.path().app_data_dir().map_err(|e| e.to_string())?.join("runtime").join("models"),
+    })
 }
 
 fn is_add_on(p: &Path) -> bool {
@@ -91,7 +102,7 @@ pub async fn load_model(app: AppHandle, window: WebviewWindow, state: State<'_, 
     let list = ai::model_list(&s, false).await?;
     let root = match list.iter().find_map(root_of) {
         Some(r) => r,
-        None if list.is_empty() => app.path().app_data_dir().map_err(|e| e.to_string())?.join("runtime").join("models"),
+        None if list.iter().all(|m| m["source"] == "preset") => default_root(&app, &s.models_dir)?,
         None => return Err("Your AI server manages its own models. Add the model there, then press Refresh list in Settings.".into()),
     };
     let start = list.iter().find(|m| m["id"] == current.as_str()).and_then(file_of).and_then(|f| f.parent().map(Path::to_path_buf));
@@ -115,6 +126,8 @@ mod tests {
         assert_eq!(root_of(&m("own", "/m/own/a.gguf")), Some("/m".into()));
         assert_eq!(root_of(&m("a", "/m/a.gguf")), Some("/m".into()));
         assert_eq!(root_of(&json!({ "id": "gpt" })), None);
+        let listed = json!({ "id": "ini", "source": "preset", "status": { "preset": "[ini]\nmodel = /x/i.gguf\n" } });
+        assert_eq!((root_of(&listed), file_of(&listed)), (None, Some("/x/i.gguf".into())), "models.ini");
     }
 
     #[test]

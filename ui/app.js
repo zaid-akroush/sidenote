@@ -189,11 +189,16 @@ const FROM_MEMORY = "\n\n(No lookup: answer from memory, which may be out of dat
 // is about something real, it can tell (docs/MODELS.md), so a "no" turns into a firmer note.
 const CHECK = [
   { role: "system", content: "Some questions are about real things, others about invented names. Reply with one word: real or invented." },
-  ...[["What is the Brennick-Sato theorem?", "invented"], ["What does HTTP status code 200 mean?", "real"], ["Who founded Ostravel Labs?", "invented"], ["What is Docker used for?", "real"]]
+  ...[["What is the Brennick-Sato theorem?", "invented"], ["What does HTTP status code 200 mean?", "real"], ["Who founded Ostravel Labs?", "invented"], ["What is Docker used for?", "real"],
+    ["What are your strengths?", "real"], ["Who is leading the redesign?", "real"]]
     .flatMap(([q, a]) => [{ role: "user", content: q }, { role: "assistant", content: a }]),
 ];
 const UNKNOWN = (q) => `\n\n(You do not recognise a name or term in "${q}". If the conversation or notes above explain it, answer from them. Otherwise reply only: I don't know that one.)`;
+// Questions about the people in the conversation are not checked: small models call "your favourite manager" invented.
+const personal = (q) => /\b(your|yours|my|our|we)\b/i.test(q);
+console.assert(personal("Who was your favourite manager?") && !personal("Can you explain what the Tarnwick protocol is?"), "personal");
 async function fromMemory(q) {
+  if (personal(q)) return FROM_MEMORY;
   const [model] = pick();
   const verdict = await invoke("condense", { model, messages: [...CHECK, { role: "user", content: q }] }).catch(() => "");
   return /^\W*invented/i.test(verdict) ? UNKNOWN(q) : FROM_MEMORY;
@@ -813,7 +818,11 @@ const LOAD = "?load";
 function modelOptions(k, ids) {
   const none = new Option("No model", "");
   none.hidden = none.disabled = true;
-  return [...(prefs[k] ? [] : [none]), ...ids.map((m) => new Option(m, m)), new Option("Load model…", LOAD)];
+  // Shows the picked model in the styled list (style.css); only a button inside can cut a long name short.
+  const shown = el("button", "");
+  shown.type = "button";
+  shown.append(document.createElement("selectedcontent"));
+  return [shown, ...(prefs[k] ? [] : [none]), ...ids.map((m) => new Option(m, m)), new Option("Load model…", LOAD)];
 }
 // Asks for a model file and lists it. Returns its id, or nothing if the picker was cancelled.
 async function loadModel(current) {

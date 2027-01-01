@@ -30,7 +30,7 @@ The steps below are for choosing your own models or building from source.
 5. Download the models into `local\models\`. The [model guide](MODELS.md) says which to pick. For a first run:
    - `Qwen3.5-9B-Q4_K_M.gguf` and `mmproj-F16.gguf` from [unsloth/Qwen3.5-9B-GGUF](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF), in their own subfolder such as `local\models\Qwen3.5-9B\`, so screen reading works.
    - `ggml-large-v3-turbo-q5_0.bin` (NVIDIA GPU) or `ggml-small-q5_1.bin` (no GPU) from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)
-6. Optional: to name the models or set their options, copy `models.example.ini` to `models.ini` and edit the paths in it. Without `models.ini`, every model in `local\models\` is offered.
+6. Optional: to name the models or set their options, copy `models.example.ini` to `models.ini` and edit the paths in it. Every model in `local\models\` is offered too, with or without `models.ini`.
 
 ### Run
 

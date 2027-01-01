@@ -79,6 +79,15 @@ Measured on an 8 GB Apple M1 in December 2026 with Qwen3.5 2B `Q4_K_M` and Siden
 
 The self-check is one extra request with a one-word answer, about 0.15 s. It catches names and terms that do not exist, not wrong facts about real things: for those, turn on *Look up facts online*.
 
+The first version also called questions about the people in the conversation invented ("When can you start?"). Two more worked examples fixed that, and questions with *your*, *my*, *our* or *we* now skip the check. Measured on an RTX 3070 Laptop GPU in January 2027, on a new set of questions:
+
+| Model | Invented names caught | General and interview questions wrongly flagged | Work questions wrongly flagged |
+| --- | --- | --- | --- |
+| Ornith 1.5 9B `Q4_K_M` | 9 of 10 | 0 of 18 | 2 of 6 |
+| Qwen3.5 2B `Q4_K_M` | 8 of 10 | 1 of 18 | 5 of 6 |
+
+Work questions are ones like "When is the demo?". When one is flagged, Sidenote still answers from the conversation or your notes, and says it does not know if neither covers it.
+
 ## Speed-ups tried for weak computers
 
 Measured on an 8 GB Apple M1 in December 2026, llama.cpp b13171. None of these is used yet: each one either did not help or helped too little for what it would cost.
